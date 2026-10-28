@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:collection/collection.dart';
 
 import '../models/ritual.dart';
 
@@ -9,6 +10,8 @@ class StorageService {
   static const _keyUserName = 'user_name';
   static const _keyOnboardingDone = 'onboarding_done';
   static const _keyRitualNames = 'ritual_names'; // ritual pilihan user
+  // Tambahkan key baru
+  static const _keyMoodHistory = 'mood_history';
 
   // ── Simpan semua ritual (termasuk hari lalu) ──
   static Future<void> saveRituals(List<Ritual> rituals) async {
@@ -86,5 +89,36 @@ class StorageService {
 
   static Future<SharedPreferences> getPrefs() async {
     return await SharedPreferences.getInstance();
+  }
+
+  // Fitur 5: Simpan Mood Harian
+  static Future<void> saveMoodToday(String moodEmoji) async {
+    final prefs = await SharedPreferences.getInstance();
+    final today = DateTime.now().toIso8601String().split('T')[0]; // YYYY-MM-DD
+    final moodData = prefs.getStringList(_keyMoodHistory) ?? [];
+
+    // Hapus mood hari ini jika sudah ada, lalu tambahkan yang baru
+    moodData.removeWhere((m) => m.startsWith(today));
+    moodData.add('$today|$moodEmoji');
+    await prefs.setStringList(_keyMoodHistory, moodData);
+  }
+
+  static Future<String?> getTodayMood() async {
+    final prefs = await SharedPreferences.getInstance();
+    final today = DateTime.now().toIso8601String().split('T')[0];
+    final moodData = prefs.getStringList(_keyMoodHistory) ?? [];
+    final todayData = moodData.where((m) => m.startsWith(today)).firstOrNull;
+    return todayData?.split('|')[1];
+  }
+
+  // Fitur 7: Ambil Histori (Bukan hanya hari ini)
+  static Future<Map<String, List<Ritual>>> getHistory() async {
+    final all = await getAllRituals();
+    Map<String, List<Ritual>> grouped = {};
+    for (var r in all) {
+      final dateStr = r.date.toIso8601String().split('T')[0];
+      grouped.putIfAbsent(dateStr, () => []).add(r);
+    }
+    return grouped;
   }
 }

@@ -1,13 +1,16 @@
-import 'package:flutter/material.dart';
+import 'package:audioplayers/audioplayers.dart';
 import 'package:confetti/confetti.dart';
+import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../theme.dart';
 import '../models/ritual.dart';
 import '../services/storage_service.dart';
-import '../widgets/streak_card.dart';
+import '../theme.dart';
 import '../widgets/ritual_tile.dart';
+import '../widgets/streak_card.dart';
+import 'history_screen.dart';
 import 'settings_screen.dart';
+import 'stats_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -20,11 +23,20 @@ class _HomeScreenState extends State<HomeScreen> {
   String _userName = 'Cantik';
   List<Ritual> _todayRituals = [];
   int _streakCount = 0;
+  String? _todayMood;
   bool _isLoading = true;
 
   late ConfettiController _confettiController;
+  final AudioPlayer _audioPlayer = AudioPlayer();
 
-  // Daftar quote harian
+  static const List<Map<String, String>> _moods = [
+    {'emoji': '😢', 'label': 'Sedih'},
+    {'emoji': '😐', 'label': 'Biasa'},
+    {'emoji': '🙂', 'label': 'Baik'},
+    {'emoji': '😊', 'label': 'Senang'},
+    {'emoji': '🤩', 'label': 'Luar biasa'},
+  ];
+
   static const List<String> _dailyQuotes = [
     "Kamu tidak harus sempurna, cukup hadir untuk dirimu sendiri.",
     "Me-time bukan kemewahan, itu kebutuhan.",
@@ -47,35 +59,28 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     _confettiController.dispose();
+    _audioPlayer.dispose();
     super.dispose();
   }
 
   Future<void> _loadData() async {
     setState(() => _isLoading = true);
 
-    // 1. Ambil nama user
     final name = await StorageService.getUserName();
-
-    // 2. Ambil ritual pilihan dari onboarding
     final choices = await StorageService.getRitualChoices();
-
-    // 3. Ambil ritual hari ini yang sudah tersimpan (jika ada)
     final savedToday = await StorageService.getTodayRituals();
+    final mood = await StorageService.getTodayMood();
 
-    // 4. Bangun list ritual untuk hari ini
     final now = DateTime.now();
     final List<Ritual> todayList = [];
 
     for (var i = 0; i < choices.length; i++) {
       final choice = choices[i];
-      // Cari apakah ritual ini sudah ada di database hari ini
       final existing = savedToday.where((r) => r.name == choice['name']);
 
       if (existing.isNotEmpty) {
-        // Jika sudah ada, pakai data yang sudah ada (biar status isDone tidak hilang)
         todayList.add(existing.first);
       } else {
-        // Jika belum ada (hari baru), buat data baru dengan isDone = false
         todayList.add(
           Ritual(
             id: '${now.millisecondsSinceEpoch}_$i',
@@ -88,7 +93,6 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     }
 
-    // 5. Hitung streak (hari berturut-turut)
     final streak = await _calculateStreak();
 
     if (mounted) {
@@ -96,16 +100,13 @@ class _HomeScreenState extends State<HomeScreen> {
         _userName = name;
         _todayRituals = todayList;
         _streakCount = streak;
+        _todayMood = mood;
         _isLoading = false;
       });
     }
   }
 
-  /// Logika sederhana untuk menghitung streak.
-  /// Karena kita belum punya tabel history harian, kita asumsikan
-  /// jika hari ini semua ritual selesai, streak +1.
   Future<int> _calculateStreak() async {
-    // Ambil data streak dari SharedPreferences (kita buat key baru)
     final prefs = await StorageService.getPrefs();
     final lastDateStr = prefs.getString('last_ritual_date');
     final currentStreak = prefs.getInt('streak_count') ?? 0;
@@ -113,49 +114,105 @@ class _HomeScreenState extends State<HomeScreen> {
     final todayStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
 
     if (lastDateStr == todayStr) {
-      return currentStreak; // Sudah dihitung hari ini
+      return currentStreak;
     }
 
-    // Jika belum dihitung hari ini, cek apakah kemarin juga full
     final yesterdayStr = DateFormat('yyyy-MM-dd')
         .format(DateTime.now().subtract(const Duration(days: 1)));
 
     if (lastDateStr == yesterdayStr) {
-      return currentStreak; // Streak berlanjut, nanti ditambah saat full
+      return currentStreak;
     } else if (lastDateStr != null && lastDateStr != yesterdayStr) {
-      // Putus streak
       return 0;
     }
 
     return currentStreak;
   }
 
+  Future<void> _setMood(String emoji) async {
+    setState(() => _todayMood = emoji);
+    await StorageService.saveMoodToday(emoji);
+  }
+
   Future<void> _toggleRitual(int index) async {
     final ritual = _todayRituals[index];
     final wasDone = ritual.isDone;
 
+    String? note = ritual.note;
+    if (!ritual.isDone) {
+      note = await _askNote(ritual.name);
+      if (!mounted) return;
+    }
+
     setState(() {
-      // Toggle status
       _todayRituals[index] = Ritual(
         id: ritual.id,
         name: ritual.name,
         emoji: ritual.emoji,
         isDone: !ritual.isDone,
         date: ritual.date,
+        note: note,
       );
     });
 
-    // Simpan perubahan ke storage
     await StorageService.saveRituals(_todayRituals);
 
-    // Cek apakah semua ritual sekarang sudah selesai
     final allDone = _todayRituals.every((r) => r.isDone);
 
     if (allDone && !wasDone) {
-      // Jika baru saja selesai semua, mainkan confetti & update streak
       _confettiController.play();
+      try {
+        await _audioPlayer.play(AssetSource('sounds/celebration.mp3'));
+      } catch (_) {
+        // sound opsional
+      }
       await _updateStreakIfComplete();
     }
+  }
+
+  Future<String?> _askNote(String ritualName) async {
+    final bloom = context.bloomTheme;
+    final text = context.bloomText;
+    final controller = TextEditingController();
+
+    final result = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        backgroundColor: bloom.bgCard,
+        title: Text('Catatan untuk "$ritualName"', style: text.heading3),
+        content: TextField(
+          controller: controller,
+          maxLines: 3,
+          maxLength: 100,
+          autofocus: true,
+          style: text.body,
+          decoration: InputDecoration(
+            hintText: 'Misal: pakai serum baru',
+            hintStyle: text.caption,
+            filled: true,
+            fillColor: bloom.bgSoft,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide.none,
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Lewati'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, controller.text.trim()),
+            style: ElevatedButton.styleFrom(backgroundColor: bloom.primary),
+            child: const Text('Simpan', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+
+    return (result == null || result.isEmpty) ? null : result;
   }
 
   Future<void> _updateStreakIfComplete() async {
@@ -166,14 +223,13 @@ class _HomeScreenState extends State<HomeScreen> {
     if (lastDateStr != todayStr) {
       int currentStreak = prefs.getInt('streak_count') ?? 0;
 
-      // Cek apakah kemarin juga complete
       final yesterdayStr = DateFormat('yyyy-MM-dd')
           .format(DateTime.now().subtract(const Duration(days: 1)));
 
       if (lastDateStr == yesterdayStr) {
-        currentStreak++; // Lanjut streak
+        currentStreak++;
       } else {
-        currentStreak = 1; // Mulai streak baru
+        currentStreak = 1;
       }
 
       await prefs.setString('last_ritual_date', todayStr);
@@ -187,10 +243,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final bloom = context.bloomTheme;
+    final text = context.bloomText;
+
     if (_isLoading) {
-      return const Scaffold(
-        backgroundColor: BloomColors.bg,
-        body: Center(child: CircularProgressIndicator()),
+      return Scaffold(
+        backgroundColor: bloom.bg,
+        body: Center(child: CircularProgressIndicator(color: bloom.primary)),
       );
     }
 
@@ -202,35 +261,31 @@ class _HomeScreenState extends State<HomeScreen> {
     ).format(DateTime.now());
 
     return Scaffold(
-      backgroundColor: BloomColors.bg,
+      backgroundColor: bloom.bg,
       body: Stack(
         children: [
           SafeArea(
             child: RefreshIndicator(
               onRefresh: _loadData,
-              color: BloomColors.primary,
+              color: bloom.primary,
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.all(24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // ═══ HEADER ═══
                     _buildHeader(todayFormatted),
                     const SizedBox(height: 32),
-
-                    // ═══ STREAK CARD ═══
                     StreakCard(
                       streakCount: _streakCount,
                       completedToday: completedCount,
                       totalRituals: _todayRituals.length,
                     ),
                     const SizedBox(height: 32),
-
-                    // ═══ RITUAL LIST ═══
-                    Text('Ritual Hari Ini', style: BloomText.heading3),
+                    _buildMoodTracker(),
+                    const SizedBox(height: 32),
+                    Text('Ritual Hari Ini', style: text.heading3),
                     const SizedBox(height: 16),
-
                     if (_todayRituals.isEmpty)
                       _buildEmptyState()
                     else
@@ -240,10 +295,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           onToggle: () => _toggleRitual(entry.key),
                         );
                       }),
-
                     const SizedBox(height: 32),
-
-                    // ═══ QUOTE HARI INI ═══
                     _buildQuoteCard(quote),
                     const SizedBox(height: 40),
                   ],
@@ -251,18 +303,16 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ),
-
-          // ═══ CONFETTI OVERLAY ═══
           Align(
             alignment: Alignment.topCenter,
             child: ConfettiWidget(
               confettiController: _confettiController,
               blastDirectionality: BlastDirectionality.explosive,
               shouldLoop: false,
-              colors: const [
-                BloomColors.primary,
-                BloomColors.accent,
-                BloomColors.success,
+              colors: [
+                bloom.primary,
+                bloom.accent,
+                bloom.success,
                 Colors.yellow,
                 Colors.white,
               ],
@@ -279,50 +329,101 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildHeader(String dateFormatted) {
+    final bloom = context.bloomTheme;
+    final text = context.bloomText;
+
     return Row(
       children: [
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Hai, $_userName! 🌸', style: BloomText.heading2),
+              Text('Hai, $_userName! 🌸', style: text.heading2),
               const SizedBox(height: 4),
               Text(
                 dateFormatted,
-                style: BloomText.caption.copyWith(
+                style: text.caption.copyWith(
                   fontSize: 13,
-                  color: BloomColors.textMedium,
+                  color: bloom.textMedium,
                 ),
               ),
             ],
           ),
         ),
-        // Tombol Settings
+        GestureDetector(
+          onTap: () async {
+            await Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const HistoryScreen()),
+            );
+            _loadData();
+          },
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: bloom.bgCard,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: bloom.primary.withOpacity(0.1),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Icon(Icons.history, color: bloom.primaryDark, size: 22),
+          ),
+        ),
+        const SizedBox(width: 12),
+        GestureDetector(
+          onTap: () async {
+            await Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const StatsScreen()),
+            );
+            _loadData();
+          },
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: bloom.bgCard,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: bloom.primary.withOpacity(0.1),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Icon(Icons.bar_chart, color: bloom.primaryDark, size: 22),
+          ),
+        ),
+        const SizedBox(width: 12),
         GestureDetector(
           onTap: () async {
             await Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const SettingsScreen()),
             );
-            // Reload data setelah kembali dari settings (jika nama diganti)
             _loadData();
           },
           child: Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: BloomColors.bgCard,
+              color: bloom.bgCard,
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: BloomColors.primary.withOpacity(0.1),
+                  color: bloom.primary.withOpacity(0.1),
                   blurRadius: 10,
                   offset: const Offset(0, 4),
                 ),
               ],
             ),
-            child: const Icon(
+            child: Icon(
               Icons.settings_outlined,
-              color: BloomColors.primaryDark,
+              color: bloom.primaryDark,
               size: 22,
             ),
           ),
@@ -331,24 +432,97 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _buildMoodTracker() {
+    final bloom = context.bloomTheme;
+    final text = context.bloomText;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: bloom.bgCard,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: bloom.primary.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Bagaimana perasaanmu hari ini?', style: text.heading3),
+          const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: _moods.map((m) {
+              final selected = _todayMood == m['emoji'];
+              return GestureDetector(
+                onTap: () => _setMood(m['emoji']!),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: selected ? bloom.primaryLight : Colors.transparent,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: selected ? bloom.primary : Colors.transparent,
+                      width: 2,
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      Text(m['emoji']!, style: const TextStyle(fontSize: 26)),
+                      const SizedBox(height: 4),
+                      Text(
+                        m['label']!,
+                        style: text.caption.copyWith(
+                          fontSize: 10,
+                          color: selected
+                              ? bloom.primaryDark
+                              : bloom.textMedium,
+                          fontWeight: selected
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildEmptyState() {
+    final bloom = context.bloomTheme;
+    final text = context.bloomText;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(32),
       decoration: BoxDecoration(
-        color: BloomColors.bgCard,
+        color: bloom.bgCard,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
         children: [
           const Text('🌱', style: TextStyle(fontSize: 48)),
           const SizedBox(height: 16),
-          Text('Belum ada ritual', style: BloomText.bodyBold),
+          Text('Belum ada ritual', style: text.bodyBold),
           const SizedBox(height: 8),
           Text(
             'Buka Pengaturan untuk memilih ritual pertamamu.',
             textAlign: TextAlign.center,
-            style: BloomText.caption,
+            style: text.caption,
           ),
         ],
       ),
@@ -356,31 +530,27 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildQuoteCard(String quote) {
+    final bloom = context.bloomTheme;
+    final text = context.bloomText;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: BloomColors.accent.withOpacity(0.15),
+        color: bloom.accent.withOpacity(0.15),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: BloomColors.accent.withOpacity(0.3),
-          width: 1.5,
-        ),
+        border: Border.all(color: bloom.accent.withOpacity(0.3), width: 1.5),
       ),
       child: Column(
         children: [
-          const Icon(
-            Icons.format_quote_rounded,
-            color: BloomColors.accent,
-            size: 32,
-          ),
+          Icon(Icons.format_quote_rounded, color: bloom.accent, size: 32),
           const SizedBox(height: 12),
           Text(
             quote,
             textAlign: TextAlign.center,
-            style: BloomText.body.copyWith(
+            style: text.body.copyWith(
               fontStyle: FontStyle.italic,
-              color: BloomColors.textDark,
+              color: bloom.textDark,
               height: 1.5,
             ),
           ),

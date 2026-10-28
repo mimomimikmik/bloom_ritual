@@ -4,6 +4,7 @@ class Ritual {
   final String emoji;
   bool isDone;
   final DateTime date;
+  String? note; // Fitur 6: Notes
 
   Ritual({
     required this.id,
@@ -11,6 +12,7 @@ class Ritual {
     required this.emoji,
     this.isDone = false,
     required this.date,
+    this.note,
   });
 
   Map<String, dynamic> toJson() => {
@@ -19,6 +21,7 @@ class Ritual {
     'emoji': emoji,
     'isDone': isDone,
     'date': date.toIso8601String(),
+    'note': note,
   };
 
   factory Ritual.fromJson(Map<String, dynamic> json) => Ritual(
@@ -27,5 +30,6 @@ class Ritual {
     emoji: json['emoji'],
     isDone: json['isDone'] ?? false,
     date: DateTime.parse(json['date']),
+    note: json['note'],
   );
 }

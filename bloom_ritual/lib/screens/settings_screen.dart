@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../theme.dart';
+import '../providers/theme_provider.dart';
 import '../services/storage_service.dart';
 import '../services/notification_service.dart';
 import 'onboarding_screen.dart';
@@ -16,6 +20,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final TextEditingController _nameController = TextEditingController();
   List<Map<String, String>> _currentRituals = [];
   bool _isLoading = true;
+
+  // ── State untuk reminder ──
+  TimeOfDay? _reminderTime;
+  bool _reminderActive = false;
 
   // Daftar ritual master untuk dipilih
   static const List<Map<String, String>> _allAvailableRituals = [
@@ -46,11 +54,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _loadData() async {
     final name = await StorageService.getUserName();
     final choices = await StorageService.getRitualChoices();
+
+    // Tambahan untuk load reminder
+    final prefs = await SharedPreferences.getInstance();
+    final savedHour = prefs.getInt(NotificationService.prefsKeyReminderHour);
+    final savedMinute = prefs.getInt(
+      NotificationService.prefsKeyReminderMinute,
+    );
+    final isActive = await NotificationService.isDailyReminderActive();
+
     if (mounted) {
       setState(() {
         _nameController.text = name;
         _currentRituals = choices;
         _isLoading = false;
+        if (savedHour != null && savedMinute != null) {
+          _reminderTime = TimeOfDay(hour: savedHour, minute: savedMinute);
+        }
+        _reminderActive = isActive;
       });
     }
   }
@@ -59,16 +80,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final newName = _nameController.text.trim();
     if (newName.isEmpty) return;
     await StorageService.setUserName(newName);
-    if (mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('✅ Nama berhasil disimpan')));
-      Navigator.pop(context); // Kembali ke Home agar nama terupdate
-    }
+
+    if (!mounted) return;
+    final bloom = context.bloomTheme;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Text('✅ Nama berhasil disimpan'),
+        backgroundColor: bloom.success,
+      ),
+    );
+    Navigator.pop(context); // Kembali ke Home agar nama terupdate
   }
 
   // Buka dialog untuk menambah ritual
   Future<void> _addRitual() async {
+    final bloom = context.bloomTheme;
+    final text = context.bloomText;
+
     final selectedNames = _currentRituals.map((r) => r['name']).toList();
     final available = _allAvailableRituals
         .where((r) => !selectedNames.contains(r['name']))
@@ -85,7 +113,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Tambah Ritual'),
+        backgroundColor: bloom.bgCard,
+        title: Text('Tambah Ritual', style: text.heading3),
         content: SizedBox(
           width: double.maxFinite,
           child: ListView.builder(
@@ -98,7 +127,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ritual['emoji']!,
                   style: const TextStyle(fontSize: 24),
                 ),
-                title: Text(ritual['name']!),
+                title: Text(ritual['name']!, style: text.bodyBold),
                 onTap: () async {
                   setState(() {
                     _currentRituals.add(ritual);
@@ -124,10 +153,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   // Reset Data
   Future<void> _resetData() async {
+    final bloom = context.bloomTheme;
+
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        backgroundColor: bloom.bgCard,
         title: const Text('Reset Data?'),
         content: const Text(
           'Semua data (nama, ritual, streak, dan riwayat) akan dihapus permanen. Aplikasi akan kembali ke halaman awal.',
@@ -152,47 +184,98 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (confirm == true) {
       await StorageService.resetAll();
       await NotificationService.cancelAll();
-      if (mounted) {
-        // Restart seluruh aplikasi ke halaman paling awal
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (_) => const OnboardingScreen()),
-          (route) => false,
-        );
-      }
+      if (!mounted) return;
+      // Restart seluruh aplikasi ke halaman paling awal
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const OnboardingScreen()),
+        (route) => false,
+      );
     }
   }
 
   // Atur Reminder
+  // Ganti method _setReminder() yang lama dengan ini:
   Future<void> _setReminder() async {
-    // Minta izin dulu
-    await NotificationService.requestPermission();
-    // Jadwalkan reminder
-    await NotificationService.scheduleDailyReminder();
+    final bloom = context.bloomTheme;
 
-    if (mounted) {
+    final granted = await NotificationService.requestPermission();
+    if (!granted) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('✅ Pengingat harian diaktifkan (24 jam dari sekarang)'),
-          backgroundColor: BloomColors.success,
+        SnackBar(
+          content: const Text('⚠️ Izin notifikasi ditolak.'),
+          backgroundColor: Colors.orange.shade700,
         ),
       );
+      return;
     }
+
+    if (!mounted) return;
+
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: _reminderTime ?? const TimeOfDay(hour: 7, minute: 0),
+      helpText: 'Pilih jam pengingat harian',
+      builder: (ctx, child) {
+        return Theme(
+          data: Theme.of(ctx).copyWith(
+            colorScheme: ColorScheme.light(
+              primary: bloom.primary,
+              onPrimary: Colors.white,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+
+    if (picked == null) return;
+
+    await NotificationService.scheduleDailyReminder(
+      hour: picked.hour,
+      minute: picked.minute,
+    );
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(NotificationService.prefsKeyReminderHour, picked.hour);
+    await prefs.setInt(
+      NotificationService.prefsKeyReminderMinute,
+      picked.minute,
+    );
+
+    if (!mounted) return;
+    setState(() {
+      _reminderTime = picked;
+      _reminderActive = true;
+    });
+
+    final formatted = DateFormat('HH:mm')
+        .format(DateTime(2000, 1, 1, picked.hour, picked.minute));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('✅ Pengingat diaktifkan pukul $formatted'),
+        backgroundColor: bloom.success,
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final bloom = context.bloomTheme;
+    final text = context.bloomText;
+
     if (_isLoading) {
-      return const Scaffold(
-        backgroundColor: BloomColors.bg,
-        body: Center(child: CircularProgressIndicator()),
+      return Scaffold(
+        backgroundColor: bloom.bg,
+        body: Center(child: CircularProgressIndicator(color: bloom.primary)),
       );
     }
 
     return Scaffold(
-      backgroundColor: BloomColors.bg,
+      backgroundColor: bloom.bg,
       appBar: AppBar(
         title: const Text('⚙️ Pengaturan'),
-        backgroundColor: BloomColors.bg,
+        backgroundColor: bloom.bg,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
@@ -200,16 +283,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // ═══ GANTI NAMA ═══
-            Text('Nama Panggilan', style: BloomText.heading3),
+            Text('Nama Panggilan', style: text.heading3),
             const SizedBox(height: 12),
             Row(
               children: [
                 Expanded(
                   child: TextField(
                     controller: _nameController,
+                    style: text.bodyBold,
                     decoration: InputDecoration(
                       filled: true,
-                      fillColor: BloomColors.bgCard,
+                      fillColor: bloom.bgCard,
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 16,
                         vertical: 14,
@@ -225,7 +309,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ElevatedButton(
                   onPressed: _saveName,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: BloomColors.primary,
+                    backgroundColor: bloom.primary,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 20,
@@ -245,14 +329,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Ritual Harianmu', style: BloomText.heading3),
+                Text('Ritual Harianmu', style: text.heading3),
                 TextButton.icon(
                   onPressed: _addRitual,
                   icon: const Icon(Icons.add, size: 18),
                   label: const Text('Tambah'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: BloomColors.primary,
-                  ),
+                  style: TextButton.styleFrom(foregroundColor: bloom.primary),
                 ),
               ],
             ),
@@ -262,12 +344,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: BloomColors.bgCard,
+                  color: bloom.bgCard,
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Text(
                   'Belum ada ritual. Tambahkan sekarang!',
-                  style: BloomText.caption,
+                  style: text.caption,
                   textAlign: TextAlign.center,
                 ),
               )
@@ -282,16 +364,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     vertical: 12,
                   ),
                   decoration: BoxDecoration(
-                    color: BloomColors.bgCard,
+                    color: bloom.bgCard,
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Row(
                     children: [
                       Text(r['emoji']!, style: const TextStyle(fontSize: 20)),
                       const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(r['name']!, style: BloomText.bodyBold),
-                      ),
+                      Expanded(child: Text(r['name']!, style: text.bodyBold)),
                       IconButton(
                         icon: const Icon(
                           Icons.delete_outline,
@@ -306,21 +386,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
             const SizedBox(height: 32),
 
             // ═══ REMINDER ═══
-            Text('Pengingat', style: BloomText.heading3),
+            Text('Pengingat', style: text.heading3),
             const SizedBox(height: 12),
             GestureDetector(
               onTap: _setReminder,
               child: Container(
                 decoration: BoxDecoration(
-                  color: BloomColors.bgCard,
+                  color: bloom.bgCard,
                   borderRadius: BorderRadius.circular(16),
                 ),
                 padding: const EdgeInsets.all(16),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.notifications_active_outlined,
-                      color: BloomColors.primary,
+                      color: bloom.primary,
                     ),
                     const SizedBox(width: 16),
                     Expanded(
@@ -329,20 +409,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         children: [
                           Text(
                             'Aktifkan Pengingat Harian',
-                            style: BloomText.bodyBold,
+                            style: text.bodyBold,
                           ),
                           const SizedBox(height: 4),
                           Text(
                             'Notifikasi muncul tiap 24 jam',
-                            style: BloomText.caption,
+                            style: text.caption,
                           ),
                         ],
                       ),
                     ),
-                    const Icon(
+                    Icon(
                       Icons.arrow_forward_ios,
                       size: 14,
-                      color: BloomColors.textLight,
+                      color: bloom.textLight,
                     ),
                   ],
                 ),
@@ -350,10 +430,69 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             const SizedBox(height: 32),
 
+            // ═══ TEMA WARNA ═══
+            Text('Tema Warna', style: text.heading3),
+            const SizedBox(height: 12),
+            Consumer<ThemeProvider>(
+              builder: (context, themeProvider, _) {
+                return Row(
+                  children: BloomColorTheme.allThemes.map((themeOption) {
+                    final isActive =
+                        themeProvider.currentTheme.name == themeOption.name;
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 12),
+                      child: GestureDetector(
+                        onTap: () => themeProvider.changeTheme(themeOption),
+                        child: Column(
+                          children: [
+                            AnimatedContainer(
+                              duration: const Duration(milliseconds: 250),
+                              width: 52,
+                              height: 52,
+                              decoration: BoxDecoration(
+                                gradient: themeOption.primaryGradient,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: isActive
+                                      ? themeOption.primaryDark
+                                      : Colors.transparent,
+                                  width: 3,
+                                ),
+                              ),
+                              child: isActive
+                                  ? const Icon(
+                                      Icons.check,
+                                      color: Colors.white,
+                                      size: 22,
+                                    )
+                                  : null,
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              themeOption.name,
+                              style: text.caption.copyWith(
+                                color: isActive
+                                    ? themeOption.primaryDark
+                                    : bloom.textMedium,
+                                fontWeight: isActive
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                );
+              },
+            ),
+            const SizedBox(height: 32),
+
             // ═══ DANGER ZONE ═══
             Text(
               'Zona Berbahaya',
-              style: BloomText.heading3.copyWith(color: Colors.red),
+              style: text.heading3.copyWith(color: Colors.red),
             ),
             const SizedBox(height: 12),
             GestureDetector(
@@ -375,14 +514,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         children: [
                           Text(
                             'Reset Semua Data',
-                            style: BloomText.bodyBold.copyWith(
-                              color: Colors.red,
-                            ),
+                            style: text.bodyBold.copyWith(color: Colors.red),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             'Hapus semua data dan mulai dari awal',
-                            style: BloomText.caption,
+                            style: text.caption,
                           ),
                         ],
                       ),
@@ -397,7 +534,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
             const SizedBox(height: 40),
-            Center(child: Text('Bloom v1.0.0', style: BloomText.caption)),
+            Center(child: Text('Bloom v2.0.0', style: text.caption)),
           ],
         ),
       ),

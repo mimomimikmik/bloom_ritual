@@ -1,5 +1,19 @@
+buildscript {
+    repositories {
+        // Tambahkan mirror Aliyun/Tencent di atas google() dan mavenCentral()
+        maven { url = uri("https://maven.aliyun.com/repository/public") }
+        maven { url = uri("https://maven.aliyun.com/repository/google") }
+        maven { url = uri("https://maven.aliyun.com/repository/gradle-plugin") }
+        google()
+        mavenCentral()
+    }
+}
+
 allprojects {
     repositories {
+        // Tambahkan mirror yang sama di sini
+        maven { url = uri("https://maven.aliyun.com/repository/public") }
+        maven { url = uri("https://maven.aliyun.com/repository/google") }
         google()
         mavenCentral()
     }

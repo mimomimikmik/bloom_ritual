@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:provider/provider.dart';
 
 import 'theme.dart';
+import 'providers/theme_provider.dart';
 import 'services/storage_service.dart';
 import 'services/notification_service.dart';
 import 'screens/onboarding_screen.dart';
@@ -20,21 +22,29 @@ class BloomApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Bloom',
-      debugShowCheckedModeBanner: false,
-      theme: buildBloomTheme(),
+    return ChangeNotifierProvider(
+      create: (_) => ThemeProvider(),
+      child: Consumer<ThemeProvider>(
+        builder: (context, themeProvider, _) {
+          return MaterialApp(
+            title: 'Bloom',
+            debugShowCheckedModeBanner: false,
+            theme: buildBloomTheme(themeProvider.currentTheme),
 
-      // ⬇️ TAMBAHKAN BLOK INI KEMBALI ⬇️
-      localizationsDelegates: const [
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      supportedLocales: const [Locale('id', 'ID'), Locale('en', 'US')],
-      locale: const Locale('id', 'ID'),
-      // ⬆️ SAMPAI SINI ⬆️
-      home: const _RootRouter(),
+            // ⬇️ Lokalisasi
+            localizationsDelegates: const [
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            supportedLocales: const [Locale('id', 'ID'), Locale('en', 'US')],
+            locale: const Locale('id', 'ID'),
+            // ⬆️
+
+            home: const _RootRouter(),
+          );
+        },
+      ),
     );
   }
 }

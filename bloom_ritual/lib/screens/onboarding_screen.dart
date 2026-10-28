@@ -85,10 +85,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   void _showSnack(String msg) {
+    final bloom = context.bloomTheme;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(msg),
-        backgroundColor: BloomColors.primaryDark,
+        backgroundColor: bloom.primaryDark,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
@@ -97,8 +98,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final bloom = context.bloomTheme;
+
     return Scaffold(
-      backgroundColor: BloomColors.bg,
+      backgroundColor: bloom.bg,
       body: SafeArea(
         child: Column(
           children: [
@@ -116,9 +119,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           right: i < _totalIntroPages - 1 ? 6 : 0,
                         ),
                         decoration: BoxDecoration(
-                          color: active
-                              ? BloomColors.primary
-                              : BloomColors.primaryLight,
+                          color: active ? bloom.primary : bloom.primaryLight,
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
@@ -163,7 +164,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 child: ElevatedButton(
                   onPressed: _nextPage,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: BloomColors.primary,
+                    backgroundColor: bloom.primary,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 18),
                     shape: RoundedRectangleBorder(
@@ -177,7 +178,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         : _currentPage == _ritualPage
                         ? 'Lanjut'
                         : 'Selanjutnya',
-                    style: BloomText.heading3.copyWith(
+                    style: context.bloomText.heading3.copyWith(
                       color: Colors.white,
                       fontSize: 16,
                     ),
@@ -199,6 +200,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     required String title,
     required String subtitle,
   }) {
+    final bloom = context.bloomTheme;
+    final text = context.bloomText;
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 32),
       child: Column(
@@ -209,11 +213,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             width: 140,
             height: 140,
             decoration: BoxDecoration(
-              color: BloomColors.primaryLight,
+              color: bloom.primaryLight,
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: BloomColors.primary.withOpacity(0.2),
+                  color: bloom.primary.withOpacity(0.2),
                   blurRadius: 30,
                   offset: const Offset(0, 10),
                 ),
@@ -226,16 +230,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           Text(
             title,
             textAlign: TextAlign.center,
-            style: BloomText.heading1.copyWith(fontSize: 30, height: 1.3),
+            style: text.heading1.copyWith(fontSize: 30, height: 1.3),
           ),
           const SizedBox(height: 16),
           Text(
             subtitle,
             textAlign: TextAlign.center,
-            style: BloomText.body.copyWith(
+            style: text.body.copyWith(
               fontSize: 15,
               height: 1.6,
-              color: BloomColors.textMedium,
+              color: bloom.textMedium,
             ),
           ),
         ],
@@ -247,6 +251,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   // 🌿 RITUAL SELECTION PAGE
   // ═══════════════════════════════════════════════════════════
   Widget _buildRitualSelectionPage() {
+    final bloom = context.bloomTheme;
+    final text = context.bloomText;
+
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(24, 32, 24, 16),
       child: Column(
@@ -254,12 +261,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         children: [
           Text(
             'Pilih ritualmu 🌿',
-            style: BloomText.heading1.copyWith(fontSize: 26),
+            style: text.heading1.copyWith(fontSize: 26),
           ),
           const SizedBox(height: 8),
           Text(
             'Pilih 1-5 ritual yang paling kamu butuhkan.\nKamu bisa ubah nanti.',
-            style: BloomText.body.copyWith(height: 1.5),
+            style: text.body.copyWith(height: 1.5),
           ),
           const SizedBox(height: 24),
           ..._availableRituals.asMap().entries.map((entry) {
@@ -282,14 +289,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   duration: const Duration(milliseconds: 200),
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: selected
-                        ? BloomColors.primaryLight
-                        : BloomColors.bgCard,
+                    color: selected ? bloom.primaryLight : bloom.bgCard,
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: selected
-                          ? BloomColors.primary
-                          : Colors.transparent,
+                      color: selected ? bloom.primary : Colors.transparent,
                       width: 1.5,
                     ),
                   ),
@@ -303,18 +306,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       Expanded(
                         child: Text(
                           ritual['name']!,
-                          style: BloomText.bodyBold.copyWith(
+                          style: text.bodyBold.copyWith(
                             color: selected
-                                ? BloomColors.primaryDark
-                                : BloomColors.textDark,
+                                ? bloom.primaryDark
+                                : bloom.textDark,
                           ),
                         ),
                       ),
                       Icon(
                         selected ? Icons.check_circle : Icons.circle_outlined,
-                        color: selected
-                            ? BloomColors.primary
-                            : BloomColors.textLight,
+                        color: selected ? bloom.primary : bloom.textLight,
                       ),
                     ],
                   ),
@@ -331,8 +332,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   // ✍️ NAME PAGE
   // ═══════════════════════════════════════════════════════════
   Widget _buildNamePage() {
+    final bloom = context.bloomTheme;
+    final text = context.bloomText;
+
     return SingleChildScrollView(
-      // ⬅️ UBAH DARI PADDING KE SINGLECHILDSCROLLVIEW
       padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -344,7 +347,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             child: Text(
               'Siapa nama panggilanmu?',
               textAlign: TextAlign.center,
-              style: BloomText.heading1.copyWith(fontSize: 24),
+              style: text.heading1.copyWith(fontSize: 24),
             ),
           ),
           const SizedBox(height: 8),
@@ -352,7 +355,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             child: Text(
               'Aku akan memanggilmu dengan nama ini',
               textAlign: TextAlign.center,
-              style: BloomText.body,
+              style: text.body,
             ),
           ),
           const SizedBox(height: 32),
@@ -360,12 +363,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             controller: _nameController,
             textAlign: TextAlign.center,
             textCapitalization: TextCapitalization.words,
-            style: BloomText.heading3,
+            style: text.heading3,
             decoration: InputDecoration(
               hintText: 'Misal: Cantik, Sayang, Dinda',
-              hintStyle: BloomText.body.copyWith(color: BloomColors.textLight),
+              hintStyle: text.body.copyWith(color: bloom.textLight),
               filled: true,
-              fillColor: BloomColors.bgCard,
+              fillColor: bloom.bgCard,
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 20,
                 vertical: 18,

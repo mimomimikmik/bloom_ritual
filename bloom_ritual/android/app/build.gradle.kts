@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.example.bloom_ritual"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

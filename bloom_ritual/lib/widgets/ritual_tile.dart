@@ -11,6 +11,8 @@ class RitualTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bloom = context.bloomTheme;
+    final text = context.bloomText;
     final isDone = ritual.isDone;
 
     return GestureDetector(
@@ -21,20 +23,17 @@ class RitualTile extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         decoration: BoxDecoration(
-          color: isDone
-              ? BloomColors.primaryLight.withOpacity(0.5)
-              : BloomColors.bgCard,
+          color: isDone ? bloom.primaryLight.withOpacity(0.5) : bloom.bgCard,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isDone ? BloomColors.primary : Colors.transparent,
+            color: isDone ? bloom.primary : Colors.transparent,
             width: 1.5,
           ),
-          // Efek bayangan tipis hanya jika belum selesai
           boxShadow: isDone
               ? []
               : [
                   BoxShadow(
-                    color: BloomColors.primary.withOpacity(0.05),
+                    color: bloom.primary.withOpacity(0.05),
                     blurRadius: 10,
                     offset: const Offset(0, 4),
                   ),
@@ -42,43 +41,50 @@ class RitualTile extends StatelessWidget {
         ),
         child: Row(
           children: [
-            // Emoji
             Text(
               ritual.emoji,
               style: TextStyle(
                 fontSize: 28,
-                // Redupkan sedikit jika sudah selesai
                 color: isDone ? Colors.black38 : null,
               ),
             ),
             const SizedBox(width: 16),
-
-            // Nama Ritual
             Expanded(
-              child: Text(
-                ritual.name,
-                style: BloomText.bodyBold.copyWith(
-                  fontSize: 15,
-                  color: isDone
-                      ? BloomColors.primaryDark
-                      : BloomColors.textDark,
-                  decoration: isDone ? TextDecoration.lineThrough : null,
-                  decorationColor: BloomColors.primaryDark,
-                  decorationThickness: 2,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    ritual.name,
+                    style: text.bodyBold.copyWith(
+                      fontSize: 15,
+                      color: isDone ? bloom.primaryDark : bloom.textDark,
+                      decoration: isDone ? TextDecoration.lineThrough : null,
+                      decorationColor: bloom.primaryDark,
+                      decorationThickness: 2,
+                    ),
+                  ),
+                  if (ritual.note != null && ritual.note!.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      ritual.note!,
+                      style: text.caption.copyWith(
+                        fontStyle: FontStyle.italic,
+                        color: bloom.textMedium,
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
-
-            // Tombol Checkbox
             AnimatedContainer(
               duration: const Duration(milliseconds: 250),
               width: 28,
               height: 28,
               decoration: BoxDecoration(
-                color: isDone ? BloomColors.primary : Colors.transparent,
+                color: isDone ? bloom.primary : Colors.transparent,
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: isDone ? BloomColors.primary : BloomColors.textLight,
+                  color: isDone ? bloom.primary : bloom.textLight,
                   width: 2,
                 ),
               ),

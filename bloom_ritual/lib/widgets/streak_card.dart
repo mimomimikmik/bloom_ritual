@@ -16,7 +16,9 @@ class StreakCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Hitung progress hari ini (0.0 - 1.0)
+    final bloom = context.bloomTheme;
+    final text = context.bloomText;
+
     final progress = totalRituals == 0 ? 0.0 : completedToday / totalRituals;
     final isAllDone = totalRituals > 0 && completedToday == totalRituals;
 
@@ -24,18 +26,11 @@ class StreakCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        gradient: isAllDone
-            ? const LinearGradient(
-                colors: [Color(0xFF7DCEA0), Color(0xFFA8E6CF)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              )
-            : BloomColors.primaryGradient,
+        gradient: isAllDone ? bloom.successGradient : bloom.primaryGradient,
         borderRadius: BorderRadius.circular(28),
         boxShadow: [
           BoxShadow(
-            color: (isAllDone ? BloomColors.success : BloomColors.primary)
-                .withOpacity(0.3),
+            color: (isAllDone ? bloom.success : bloom.primary).withOpacity(0.3),
             blurRadius: 20,
             offset: const Offset(0, 8),
           ),
@@ -56,7 +51,7 @@ class StreakCard extends StatelessWidget {
                     children: [
                       Text(
                         '$streakCount Hari Streak',
-                        style: BloomText.heading3.copyWith(
+                        style: text.heading3.copyWith(
                           color: Colors.white,
                           fontSize: 18,
                         ),
@@ -66,7 +61,7 @@ class StreakCard extends StatelessWidget {
                         isAllDone
                             ? 'Luar biasa! Semua ritual selesai.'
                             : 'Ayo selesaikan ritualmu hari ini!',
-                        style: BloomText.caption.copyWith(
+                        style: text.caption.copyWith(
                           color: Colors.white.withOpacity(0.9),
                         ),
                       ),
@@ -91,14 +86,14 @@ class StreakCard extends StatelessWidget {
             children: [
               Text(
                 'Ritual Hari Ini',
-                style: BloomText.bodyBold.copyWith(
+                style: text.bodyBold.copyWith(
                   color: Colors.white,
                   fontSize: 13,
                 ),
               ),
               Text(
                 '$completedToday / $totalRituals selesai',
-                style: BloomText.bodyBold.copyWith(
+                style: text.bodyBold.copyWith(
                   color: Colors.white,
                   fontSize: 13,
                 ),
