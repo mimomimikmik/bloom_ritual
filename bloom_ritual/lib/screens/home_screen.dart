@@ -19,7 +19,7 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   String _userName = 'Cantik';
   List<Ritual> _todayRituals = [];
   int _streakCount = 0;
@@ -50,17 +50,33 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _confettiController = ConfettiController(
-      duration: const Duration(seconds: 3),
+      duration: const Duration(seconds: 6),
     );
+    _audioPlayer.setReleaseMode(ReleaseMode.stop);
     _loadData();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _confettiController.dispose();
+    // Hentikan dulu, lalu lepas native player sepenuhnya
+    _audioPlayer.stop();
+    _audioPlayer.release();
     _audioPlayer.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Saat aplikasi masuk background / di-minimize, hentikan audio
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.detached) {
+      _audioPlayer.stop();
+    }
   }
 
   Future<void> _loadData() async {
@@ -161,12 +177,19 @@ class _HomeScreenState extends State<HomeScreen> {
 
     if (allDone && !wasDone) {
       _confettiController.play();
-      try {
-        await _audioPlayer.play(AssetSource('sounds/celebration.mp3'));
-      } catch (_) {
-        // sound opsional
-      }
+      await _playCelebration();
       await _updateStreakIfComplete();
+    }
+  }
+
+  Future<void> _playCelebration() async {
+    try {
+      // Pastikan tidak ada audio lain yang berjalan
+      await _audioPlayer.stop();
+      // Mainkan dari awal
+      await _audioPlayer.play(AssetSource('sounds/celebration.mp3'));
+    } catch (_) {
+      // sound opsional, abaikan kalau gagal
     }
   }
 
