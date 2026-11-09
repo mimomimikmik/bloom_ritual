@@ -1,0 +1,990 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+import '../../providers/bloom_provider.dart';
+import '../../theme/app_colors.dart';
+import '../../widgets/bottom_nav_bar.dart';
+import '../../widgets/clay_card.dart';
+import '../../widgets/confetti_overlay.dart';
+import '../shared/note_dialog.dart';
+import 'package:intl/intl.dart';
+
+class HomeDashboardScreen extends StatefulWidget {
+  // ✅ FIX: hapus forceFullBloom & forceChimes (tidak pernah dipakai)
+  const HomeDashboardScreen({super.key});
+
+  @override
+  State<HomeDashboardScreen> createState() => _HomeDashboardScreenState();
+}
+
+class _HomeDashboardScreenState extends State<HomeDashboardScreen>
+    with SingleTickerProviderStateMixin {
+  bool _showConfettiBanner = false;
+
+  final GlobalKey<ConfettiOverlayState> _confettiKey =
+      GlobalKey<ConfettiOverlayState>();
+
+  final List<Map<String, String>> _moods = [
+    {'emoji': '🥺', 'label': 'Sad'},
+    {'emoji': '☁️', 'label': 'Mellow'},
+    {'emoji': '🌸', 'label': 'Okay'},
+    {'emoji': '☀️', 'label': 'Happy'},
+    {'emoji': '✨', 'label': 'Radiant'},
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    // ✅ FIX: hapus logika forceFullBloom & forceChimes
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<BloomProvider>();
+    final activeRituals = provider.activeRituals;
+    final completed = provider.completedCount;
+    final total = provider.totalCount;
+    final progress = total > 0 ? completed / total : 0.0;
+    final isFullBloom = provider.isFullBloom || _showConfettiBanner;
+
+    return Scaffold(
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: Image.asset(
+              'assets/images/sanctuary_bg.png',
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) =>
+                  Container(color: AppColors.background),
+            ),
+          ),
+          Positioned.fill(
+            child: Container(color: AppColors.background.withOpacity(0.55)),
+          ),
+          SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                // ===== HEADER =====
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface.withOpacity(0.85),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF9D88CA).withOpacity(0.12),
+                        offset: const Offset(0, 4),
+                        blurRadius: 16,
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color:
+                                      const Color(0xFF9D88CA).withOpacity(0.2),
+                                  blurRadius: 6,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: const Center(
+                                child:
+                                    Text('🌸', style: TextStyle(fontSize: 20))),
+                          ),
+                          const SizedBox(width: 10),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Bloom Ritual',
+                                style: GoogleFonts.quicksand(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                              Text(
+                                'Home',
+                                style: GoogleFonts.nunitoSans(
+                                  fontSize: 11,
+                                  color: AppColors.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                      Flexible(
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              _HeaderIconButton(
+                                icon: provider.soundEnabled ? '🔔' : '🔕',
+                                label:
+                                    provider.soundEnabled ? 'Chimes' : 'Muted',
+                                color: AppColors.primary,
+                                onTap: () {
+                                  provider.toggleSound(!provider.soundEnabled);
+                                  if (provider.soundEnabled)
+                                    provider.triggerChimes();
+                                },
+                              ),
+                              const SizedBox(width: 6),
+                              _HeaderIconButton(
+                                icon: provider.hapticsEnabled ? '📳' : '📴',
+                                label:
+                                    provider.hapticsEnabled ? 'Haptics' : 'Off',
+                                color: AppColors.secondary,
+                                onTap: () => provider
+                                    .toggleHaptics(!provider.hapticsEnabled),
+                              ),
+                              const SizedBox(width: 6),
+                              IconButton(
+                                onPressed: () {
+                                  _showNotificationDialog(context, provider);
+                                },
+                                icon: Icon(
+                                  provider.notificationsEnabled
+                                      ? Icons.notifications_active_rounded
+                                      : Icons.notifications_none_rounded,
+                                  size: 22,
+                                ),
+                                color: AppColors.primary,
+                                style: IconButton.styleFrom(
+                                  backgroundColor: Colors.white,
+                                  padding: const EdgeInsets.all(8),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              GestureDetector(
+                                onTap: () => context.go('/settings'),
+                                child: Container(
+                                  width: 38,
+                                  height: 38,
+                                  padding: const EdgeInsets.all(2),
+                                  decoration: const BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    gradient: LinearGradient(
+                                      colors: [
+                                        AppColors.primaryFixed,
+                                        AppColors.secondaryFixed
+                                      ],
+                                    ),
+                                  ),
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(20),
+                                    child: Image.asset(
+                                      'assets/images/profile_avatar.png',
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (ctx, err, stack) =>
+                                          const Center(child: Text('🧘‍♀️')),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                if (provider.chimesActive)
+                  Container(
+                    width: double.infinity,
+                    padding:
+                        const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+                    color: AppColors.secondaryContainer.withOpacity(0.9),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Text('🎐', style: TextStyle(fontSize: 18)),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Kawaii Chimes Ringing ~ Gentle Haptics Activated!',
+                          style: GoogleFonts.quicksand(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ).animate().slideY(begin: -1, end: 0),
+
+                if (isFullBloom)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                        vertical: 10, horizontal: 16),
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [Color(0xFF9D88CA), Color(0xFFFF9E71)],
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Text('🎉 🌸', style: TextStyle(fontSize: 20)),
+                        const SizedBox(width: 8),
+                        Text(
+                          'All Bloomed! 🌸✨ Every ritual flourished today.',
+                          style: GoogleFonts.quicksand(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ).animate().slideY(begin: -1, end: 0),
+
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 20, vertical: 14),
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Text(
+                                    'Hi, ${provider.userName}!',
+                                    style: GoogleFonts.quicksand(
+                                      fontSize: 26,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.primary,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  const Text('🌸',
+                                      style: TextStyle(fontSize: 22)),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withOpacity(0.85),
+                                  borderRadius: BorderRadius.circular(16),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: const Color(0xFF9D88CA)
+                                          .withOpacity(0.12),
+                                      blurRadius: 4,
+                                      offset: const Offset(0, 1),
+                                    ),
+                                  ],
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(Icons.calendar_today_rounded,
+                                        size: 12, color: AppColors.primary),
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      DateFormat('EEEE, MMMM d, yyyy')
+                                          .format(DateTime.now()),
+                                      style: GoogleFonts.nunitoSans(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          Row(
+                            children: [
+                              IconButton(
+                                onPressed: () => context.go('/history'),
+                                icon: const Icon(Icons.receipt_long_outlined,
+                                    size: 20),
+                                color: AppColors.primary,
+                                style: IconButton.styleFrom(
+                                  backgroundColor: Colors.white,
+                                  padding: const EdgeInsets.all(8),
+                                  shadowColor:
+                                      const Color(0xFF9D88CA).withOpacity(0.18),
+                                  elevation: 2,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              IconButton(
+                                onPressed: () => context.go('/statistics'),
+                                icon: const Icon(Icons.bar_chart_rounded,
+                                    size: 20),
+                                color: AppColors.primary,
+                                style: IconButton.styleFrom(
+                                  backgroundColor: Colors.white,
+                                  padding: const EdgeInsets.all(8),
+                                  shadowColor:
+                                      const Color(0xFF9D88CA).withOpacity(0.18),
+                                  elevation: 2,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      )
+                          .animate()
+                          .fadeIn(duration: 400.ms)
+                          .slideX(begin: -0.1, end: 0),
+                      const SizedBox(height: 16),
+                      ClayCard(
+                        padding: const EdgeInsets.all(18),
+                        color: isFullBloom
+                            ? const Color(0xFFF6EEFF)
+                            : Colors.white.withOpacity(0.88),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 10, vertical: 4),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.secondaryContainer
+                                            .withOpacity(0.25),
+                                        borderRadius: BorderRadius.circular(16),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          const Text('🔥',
+                                              style: TextStyle(fontSize: 14)),
+                                          const SizedBox(width: 4),
+                                          Text(
+                                            '${provider.streakDays} Day Streak',
+                                            style: GoogleFonts.nunitoSans(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w700,
+                                              color: AppColors.secondary,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      isFullBloom
+                                          ? 'All Bloomed! 🌸✨'
+                                          : "You're blooming wonderfully!",
+                                      style: GoogleFonts.quicksand(
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.onSurface,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      isFullBloom
+                                          ? 'Every ritual flourished today. Your garden is radiant!'
+                                          : 'Every small petal counts toward your garden.',
+                                      style: GoogleFonts.nunitoSans(
+                                        fontSize: 12,
+                                        color: AppColors.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                GestureDetector(
+                                  onTap: () {
+                                    _confettiKey.currentState?.trigger();
+                                    if (!isFullBloom) {
+                                      provider.completeAllForFullBloomDemo();
+                                      setState(
+                                          () => _showConfettiBanner = true);
+                                    }
+                                  },
+                                  child: Container(
+                                    width: 50,
+                                    height: 50,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.primaryFixed,
+                                      shape: BoxShape.circle,
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.white.withOpacity(0.9),
+                                          offset: const Offset(2, 2),
+                                          blurRadius: 4,
+                                        ),
+                                      ],
+                                    ),
+                                    child: Center(
+                                      child: Text(
+                                        isFullBloom ? '🌺' : '🌱',
+                                        style: const TextStyle(fontSize: 26),
+                                      )
+                                          .animate(target: isFullBloom ? 1 : 0)
+                                          .scale(duration: 300.ms)
+                                          .then()
+                                          .shake(),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 14),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Row(
+                                  children: [
+                                    const Icon(Icons.eco_rounded,
+                                        size: 15, color: AppColors.primary),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      "Today's Harmony",
+                                      style: GoogleFonts.nunitoSans(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 8, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.surfaceContainerHigh,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Text(
+                                    isFullBloom
+                                        ? '$total/$total done - In Full Bloom! 🌸'
+                                        : '$completed/$total done',
+                                    style: GoogleFonts.nunitoSans(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.primary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(10),
+                              child: LinearProgressIndicator(
+                                value: progress,
+                                backgroundColor: AppColors.surfaceContainer,
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  isFullBloom
+                                      ? AppColors.secondaryContainer
+                                      : AppColors.primary,
+                                ),
+                                minHeight: 9,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ).animate().fadeIn(delay: 100.ms).slideY(
+                          begin: 0.2, end: 0, curve: Curves.easeOutBack),
+                      const SizedBox(height: 18),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Text(
+                                'How do you feel today?',
+                                style: GoogleFonts.quicksand(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.onSurface,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: AppColors.surfaceContainerHigh,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text(
+                                  'Self-Care',
+                                  style: GoogleFonts.nunitoSans(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.primary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: _moods.map((m) {
+                              final isSel = m['label'] == provider.selectedMood;
+                              return GestureDetector(
+                                onTap: () => provider.setMood(m['label']!),
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 200),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 10, vertical: 8),
+                                  decoration: BoxDecoration(
+                                    color: isSel
+                                        ? Colors.white
+                                        : Colors.white.withOpacity(0.65),
+                                    borderRadius: BorderRadius.circular(16),
+                                    border: isSel
+                                        ? Border.all(
+                                            color: AppColors.primary,
+                                            width: 1.5)
+                                        : null,
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: const Color(0xFF9D88CA)
+                                            .withOpacity(isSel ? 0.2 : 0.08),
+                                        offset: const Offset(0, 3),
+                                        blurRadius: isSel ? 8 : 4,
+                                      ),
+                                    ],
+                                  ),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(m['emoji']!,
+                                              style:
+                                                  const TextStyle(fontSize: 22))
+                                          .animate(target: isSel ? 1 : 0)
+                                          .scale(
+                                              begin: const Offset(1, 1),
+                                              end: const Offset(1.2, 1.2),
+                                              duration: 200.ms),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        m['label']!,
+                                        style: GoogleFonts.nunitoSans(
+                                          fontSize: 11,
+                                          fontWeight: isSel
+                                              ? FontWeight.w700
+                                              : FontWeight.w600,
+                                          color: isSel
+                                              ? AppColors.primary
+                                              : AppColors.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                        ],
+                      )
+                          .animate()
+                          .fadeIn(delay: 200.ms)
+                          .slideY(begin: 0.1, end: 0),
+                      const SizedBox(height: 20),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: [
+                              Text(
+                                'Daily Rituals',
+                                style: GoogleFonts.quicksand(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.onSurface,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: AppColors.tertiaryContainer
+                                      .withOpacity(0.2),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text(
+                                  isFullBloom ? 'All 6 Bloomed 🌸' : 'Flow',
+                                  style: GoogleFonts.nunitoSans(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.tertiary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          TextButton.icon(
+                            onPressed: () => context.go('/pick-rituals'),
+                            icon: const Icon(Icons.tune_rounded,
+                                size: 14, color: AppColors.primary),
+                            label: Text(
+                              'Edit order',
+                              style: GoogleFonts.nunitoSans(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ).animate().fadeIn(delay: 300.ms),
+                      const SizedBox(height: 8),
+                      ...activeRituals.asMap().entries.map((entry) {
+                        final index = entry.key;
+                        final ritual = entry.value;
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: GestureDetector(
+                            onTap: () => context.push('/ritual/${ritual.id}'),
+                            child: ClayCard(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 12),
+                              color: ritual.isCompleted
+                                  ? Colors.white.withOpacity(0.95)
+                                  : Colors.white.withOpacity(0.85),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 44,
+                                    height: 44,
+                                    decoration: BoxDecoration(
+                                      color: ritual.color.withOpacity(0.25),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Center(
+                                      child: Text(
+                                        ritual.emoji,
+                                        style: const TextStyle(fontSize: 22),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          ritual.name,
+                                          style: GoogleFonts.quicksand(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.onSurface,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          ritual.description,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: GoogleFonts.nunitoSans(
+                                            fontSize: 12,
+                                            color: AppColors.onSurfaceVariant,
+                                          ),
+                                        ),
+                                        if (provider.ritualNotes[ritual.id]
+                                                ?.isNotEmpty ??
+                                            false)
+                                          Padding(
+                                            padding:
+                                                const EdgeInsets.only(top: 4),
+                                            child: Row(
+                                              children: [
+                                                const Icon(
+                                                  Icons.mode_comment_outlined,
+                                                  size: 11,
+                                                  color: AppColors.tertiary,
+                                                ),
+                                                const SizedBox(width: 4),
+                                                Expanded(
+                                                  child: Text(
+                                                    provider
+                                                        .ritualNotes[ritual.id]!
+                                                        .first,
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style:
+                                                        GoogleFonts.nunitoSans(
+                                                      fontSize: 11,
+                                                      fontStyle:
+                                                          FontStyle.italic,
+                                                      color: AppColors.tertiary,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                  IconButton(
+                                    icon: const Icon(
+                                        Icons.mode_comment_outlined,
+                                        size: 18),
+                                    color: AppColors.primaryContainer,
+                                    tooltip: (provider.ritualNotes[ritual.id]
+                                                ?.isNotEmpty ??
+                                            false)
+                                        ? 'View notes (${provider.ritualNotes[ritual.id]!.length})'
+                                        : 'Add note',
+                                    onPressed: () =>
+                                        NoteDialog.show(context, ritual),
+                                  ),
+                                  GestureDetector(
+                                    onTap: () => provider
+                                        .toggleRitualComplete(ritual.id),
+                                    child: AnimatedContainer(
+                                      duration:
+                                          const Duration(milliseconds: 200),
+                                      width: 30,
+                                      height: 30,
+                                      decoration: BoxDecoration(
+                                        color: ritual.isCompleted
+                                            ? AppColors.tertiary
+                                            : Colors.transparent,
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: ritual.isCompleted
+                                              ? AppColors.tertiary
+                                              : AppColors.outlineVariant,
+                                          width: 2,
+                                        ),
+                                      ),
+                                      child: ritual.isCompleted
+                                          ? const Icon(Icons.check,
+                                              color: Colors.white, size: 16)
+                                          : null,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          )
+                              .animate()
+                              .fadeIn(delay: (400 + index * 100).ms)
+                              .slideX(
+                                  begin: 0.1, end: 0, curve: Curves.easeOut),
+                        );
+                      }),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: () => provider.triggerChimes(),
+                              icon: const Text('🎐'),
+                              label: Text('Kawaii Chimes',
+                                  style: GoogleFonts.quicksand(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700)),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: AppColors.primary,
+                                backgroundColor: Colors.white.withOpacity(0.7),
+                                side: BorderSide(
+                                    color: AppColors.primary.withOpacity(0.3)),
+                                shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14)),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: () {
+                                if (isFullBloom) {
+                                  provider.resetAllRituals();
+                                  setState(() => _showConfettiBanner = false);
+                                } else {
+                                  provider.completeAllForFullBloomDemo();
+                                  setState(() => _showConfettiBanner = true);
+                                  _confettiKey.currentState?.trigger();
+                                }
+                              },
+                              icon: const Text('🌸'),
+                              label: Text(
+                                isFullBloom
+                                    ? 'Reset Rituals'
+                                    : 'Full Bloom ($completed/$total)',
+                                style: GoogleFonts.quicksand(
+                                    fontSize: 12, fontWeight: FontWeight.w700),
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: isFullBloom
+                                    ? AppColors.secondary
+                                    : AppColors.primary,
+                                backgroundColor: Colors.white.withOpacity(0.7),
+                                side: BorderSide(
+                                    color: isFullBloom
+                                        ? AppColors.secondary
+                                        : AppColors.primary.withOpacity(0.3)),
+                                shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14)),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ).animate().fadeIn(delay: 800.ms),
+                      const SizedBox(height: 16),
+                    ],
+                  ),
+                ),
+                const BottomNavBar(currentIndex: 0),
+              ],
+            ),
+          ),
+          ConfettiOverlay(key: _confettiKey),
+        ],
+      ),
+    );
+  }
+
+  void _showNotificationDialog(BuildContext context, BloomProvider provider) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Row(
+          children: [
+            const Text('🔔', style: TextStyle(fontSize: 24)),
+            const SizedBox(width: 8),
+            Text(
+              'Mindful Reminders',
+              style: GoogleFonts.quicksand(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: AppColors.primary,
+              ),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              provider.notificationsEnabled
+                  ? 'Pengingat aktif! Anda akan mendapat notifikasi sesuai waktu ritual.'
+                  : 'Pengingat sedang nonaktif. Aktifkan untuk mendapat notifikasi ritual.',
+              style: GoogleFonts.nunitoSans(
+                fontSize: 13,
+                color: AppColors.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 12),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                'Aktifkan Pengingat',
+                style: GoogleFonts.quicksand(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              subtitle: Text(
+                'Notifikasi akan muncul sesuai jam ritual',
+                style: GoogleFonts.nunitoSans(fontSize: 11),
+              ),
+              value: provider.notificationsEnabled,
+              activeColor: AppColors.primary,
+              onChanged: (v) {
+                provider.toggleNotifications(v);
+                Navigator.of(ctx).pop();
+              },
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(
+              'Close',
+              style: GoogleFonts.quicksand(
+                fontWeight: FontWeight.w700,
+                color: AppColors.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeaderIconButton extends StatelessWidget {
+  final String icon;
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _HeaderIconButton(
+      {required this.icon,
+      required this.label,
+      required this.color,
+      required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF9D88CA).withOpacity(0.12),
+              blurRadius: 4,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Text(icon, style: const TextStyle(fontSize: 12)),
+            const SizedBox(width: 4),
+            Text(label,
+                style: GoogleFonts.nunitoSans(
+                    fontSize: 10, fontWeight: FontWeight.w700, color: color)),
+          ],
+        ),
+      ),
+    );
+  }
+}
