@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:go_router/go_router.dart';
 import 'app.dart';
 import 'providers/bloom_provider.dart';
 import 'services/preferences_service.dart';
@@ -7,15 +8,10 @@ import 'theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
   final hasCompletedOnboarding =
       await PreferencesService.hasCompletedOnboarding();
-
   final bloomProvider = BloomProvider();
-
-  // ✅ FIX: tunggu init selesai sebelum runApp
   await bloomProvider.init();
-
   runApp(
     MultiProvider(
       providers: [
@@ -26,23 +22,32 @@ Future<void> main() async {
   );
 }
 
-class BloomApp extends StatelessWidget {
+class BloomApp extends StatefulWidget {
   final bool hasCompletedOnboarding;
-
   const BloomApp({super.key, required this.hasCompletedOnboarding});
 
   @override
-  Widget build(BuildContext context) {
-    final provider = context.watch<BloomProvider>();
+  State<BloomApp> createState() => _BloomAppState();
+}
 
+class _BloomAppState extends State<BloomApp> {
+  late final GoRouter _router;
+
+  @override
+  void initState() {
+    super.initState();
+    _router = createRouter(
+      initialLocation: widget.hasCompletedOnboarding ? '/home' : '/',
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return MaterialApp.router(
       title: 'Bloom Ritual',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
-      routerConfig: createRouter(
-        initialLocation: hasCompletedOnboarding ? '/home' : '/',
-        provider: provider,
-      ),
+      routerConfig: _router,
     );
   }
 }

@@ -96,10 +96,18 @@ class _NavItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final isActive = index == currentIndex;
     return GestureDetector(
+      // ✅ FIX: JANGAN pakai context.go kalau tab sudah aktif
+      // ✅ FIX: pakai context.push agar tidak reset navigasi stack
       onTap: () {
-        // ✅ HANYA navigasi jika index berbeda
-        if (index != currentIndex) {
+        if (index == currentIndex) return;
+        if (route == '/home' ||
+            route == '/my-rituals' ||
+            route == '/statistics' ||
+            route == '/history' ||
+            route == '/settings') {
           context.go(route);
+        } else {
+          context.push(route);
         }
       },
       child: AnimatedContainer(

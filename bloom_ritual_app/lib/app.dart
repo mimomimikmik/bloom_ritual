@@ -1,5 +1,4 @@
 import 'package:go_router/go_router.dart';
-import 'providers/bloom_provider.dart';
 import 'screens/onboarding/onboarding_screen.dart';
 import 'screens/onboarding/pick_rituals_screen.dart';
 import 'screens/onboarding/welcome_screen.dart';
@@ -12,14 +11,9 @@ import 'screens/ritual/ritual_history_screen.dart';
 import 'screens/settings/settings_screen.dart';
 import 'screens/ritual/my_rituals_screen.dart';
 
-GoRouter createRouter({
-  required String initialLocation,
-  required BloomProvider provider,
-}) {
+GoRouter createRouter({required String initialLocation}) {
   return GoRouter(
     initialLocation: initialLocation,
-    // ✅ FIX: HAPUS refreshListenable: provider
-    // karena bikin rebuild router tiap notifyListeners (flicker/glitch)
     routes: [
       GoRoute(
         path: '/',

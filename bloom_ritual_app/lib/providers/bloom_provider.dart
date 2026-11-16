@@ -33,9 +33,10 @@ class BloomProvider extends ChangeNotifier {
   String get selectedMood => _selectedMood;
 
   void setMood(String mood) {
+    if (_selectedMood == mood) return;
     _selectedMood = mood;
-    _saveToPrefs();
     notifyListeners();
+    _saveToPrefs();
   }
 
   int _totalBloomsEarned = 14;
@@ -647,7 +648,6 @@ class BloomProvider extends ChangeNotifier {
   void setActiveTab(String tab) {
     if (_activeTab == tab) return; // ✅ guard: tidak notify kalau sama
     _activeTab = tab;
-    _saveToPrefs();
     notifyListeners();
   }
 
