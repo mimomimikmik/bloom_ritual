@@ -1157,7 +1157,7 @@ void _showGlowingDialog(BuildContext context, BloomProvider provider) {
                   const Text('🌸', style: TextStyle(fontSize: 14)),
                   const SizedBox(width: 6),
                   Text(
-                    'All 6 Rituals Bloomed! 🌟',
+                    'All Rituals Bloomed! 🌟',
                     style: GoogleFonts.nunitoSans(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
