@@ -1,22 +1,23 @@
-﻿import 'package:flutter/material.dart';
+﻿import 'dart:io';
+import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../models/ritual.dart';
 import '../../providers/bloom_provider.dart';
 import '../../theme/app_colors.dart';
-import '../../widgets/clay_card.dart';
 
 class NoteDialog extends StatefulWidget {
   final Ritual ritual;
 
   const NoteDialog({super.key, required this.ritual});
 
-  static Future<void> show(BuildContext context, Ritual ritual) {
-    return showModalBottomSheet(
+  static void show(BuildContext context, Ritual ritual) {
+    showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => NoteDialog(ritual: ritual),
+      builder: (_) => NoteDialog(ritual: ritual),
     );
   }
 
@@ -25,265 +26,437 @@ class NoteDialog extends StatefulWidget {
 }
 
 class _NoteDialogState extends State<NoteDialog> {
-  final TextEditingController _controller = TextEditingController();
-  String _selectedMood = '🌸';
-
-  final List<String> _moods = ['🌸', '✨', '💧', '🌿', '☀️', '💖', '🕊️'];
+  final TextEditingController _noteController = TextEditingController();
+  final TextEditingController _feelingController = TextEditingController();
+  final ImagePicker _picker = ImagePicker();
+  File? _attachedImage;
 
   @override
   void dispose() {
-    _controller.dispose();
+    _noteController.dispose();
+    _feelingController.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickImage() async {
+    final XFile? image = await _picker.pickImage(source: ImageSource.gallery);
+    if (image != null) {
+      setState(() {
+        _attachedImage = File(image.path);
+      });
+    }
+  }
+
+  void _saveNote() {
+    final note = _noteController.text.trim();
+    final feeling = _feelingController.text.trim();
+
+    if (note.isEmpty && feeling.isEmpty && _attachedImage == null) {
+      Navigator.of(context).pop();
+      return;
+    }
+
+    // Di sini kamu bisa menyimpan data ke provider (note, feeling, dan path gambar)
+    // Contoh: context.read<BloomProvider>().addRitualNote(widget.ritual.id, note);
+
+    // Untuk sementara kita simpan teks saja ke provider yang sudah ada
+    context.read<BloomProvider>().addNote(
+        widget.ritual.id, note.isNotEmpty ? note : '📸 Photo attached');
+
+    Navigator.of(context).pop();
   }
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<BloomProvider>();
-    final notes = provider.ritualNotes[widget.ritual.id] ?? [];
-
-    return Container(
+    return Padding(
       padding: EdgeInsets.only(
-        top: 20,
-        left: 20,
-        right: 20,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+        bottom: MediaQuery.of(context).viewInsets.bottom,
       ),
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x33675492),
-            blurRadius: 24,
-            offset: Offset(0, -6),
-          ),
-        ],
-      ),
-      child: SingleChildScrollView(
-        // <-- TAMBAH INI
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Drag handle
-            Center(
-              child: Container(
-                width: 48,
-                height: 5,
-                decoration: BoxDecoration(
-                  color: AppColors.outlineVariant,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // Header
-            Row(
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
+      child: Container(
+        decoration: const BoxDecoration(
+          color: Color(0xFFFCFAFE),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+        ),
+        padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // --- DRAG HANDLE ---
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
                   decoration: BoxDecoration(
-                    color: widget.ritual.color.withOpacity(0.2),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Center(
-                    child: Text(widget.ritual.emoji,
-                        style: const TextStyle(fontSize: 22)),
+                    color: Colors.grey.shade300,
+                    borderRadius: BorderRadius.circular(10),
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Ritual Reflections',
-                        style: GoogleFonts.quicksand(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.onSurface,
-                        ),
-                      ),
-                      Text(
-                        widget.ritual.name,
-                        style: GoogleFonts.nunitoSans(
-                          fontSize: 13,
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.close_rounded),
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 16),
-
-            // Mood picker
-            Text(
-              'How are you feeling right now?',
-              style: GoogleFonts.nunitoSans(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: AppColors.onSurfaceVariant,
               ),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: _moods.map((m) {
-                final isSel = m == _selectedMood;
-                return GestureDetector(
-                  onTap: () => setState(() => _selectedMood = m),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    padding: const EdgeInsets.all(8),
+              const SizedBox(height: 20),
+
+              // --- HEADER ---
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: isSel ? AppColors.primaryFixed : Colors.white,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: isSel ? AppColors.primary : Colors.transparent,
-                        width: 1.5,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFF9D88CA).withOpacity(0.15),
-                          blurRadius: 4,
-                          offset: const Offset(0, 2),
+                      color: const Color(0xFFF0EBF5),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.spa,
+                            size: 14, color: AppColors.primary),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Gentle Reflection',
+                          style: GoogleFonts.nunitoSans(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primary,
+                          ),
                         ),
                       ],
                     ),
-                    child: Text(m, style: const TextStyle(fontSize: 20)),
                   ),
-                );
-              }).toList(),
-            ),
-
-            const SizedBox(height: 16),
-
-            // Input field
-            TextField(
-              controller: _controller,
-              maxLines: 3,
-              decoration: InputDecoration(
-                hintText:
-                    'Write a gentle reflection or note for this ritual...',
-                hintStyle: GoogleFonts.nunitoSans(
-                  fontSize: 14,
-                  color: AppColors.outline,
-                ),
-                filled: true,
-                fillColor: AppColors.surfaceContainerLowest,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide: BorderSide(
-                      color: AppColors.outlineVariant.withOpacity(0.5)),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide: BorderSide(
-                      color: AppColors.outlineVariant.withOpacity(0.5)),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide:
-                      const BorderSide(color: AppColors.primary, width: 1.5),
-                ),
-              ),
-            ),
-
-            const SizedBox(height: 16),
-
-            // Save button
-            SizedBox(
-              width: double.infinity,
-              height: 50,
-              child: ElevatedButton(
-                onPressed: () {
-                  if (_controller.text.trim().isNotEmpty) {
-                    provider.addNote(
-                      widget.ritual.id,
-                      '$_selectedMood ${_controller.text.trim()}',
-                    );
-                    // ✅ Clear input agar bisa langsung tulis lagi
-                    _controller.clear();
-                    setState(() {
-                      _selectedMood = '🌸'; // reset mood ke default
-                    });
-                    // ✅ Snackbar muncul di atas dialog (bukan menutup)
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          'Reflection saved to ${widget.ritual.name}! 🌸',
-                          style: GoogleFonts.nunitoSans(),
-                        ),
-                        backgroundColor: AppColors.primary,
-                        behavior: SnackBarBehavior.floating,
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12)),
-                        duration: const Duration(seconds: 2),
+                  GestureDetector(
+                    onTap: () => Navigator.of(context).pop(),
+                    child: Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.05),
+                            blurRadius: 4,
+                          ),
+                        ],
                       ),
-                    );
-                  }
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(25)),
-                ),
-                child: Text(
-                  'Save Reflection',
-                  style: GoogleFonts.quicksand(
-                      fontSize: 16, fontWeight: FontWeight.w700),
-                ),
+                      child:
+                          const Icon(Icons.close, size: 18, color: Colors.grey),
+                    ),
+                  ),
+                ],
               ),
-            ),
+              const SizedBox(height: 24),
 
-            // Existing notes list
-            if (notes.isNotEmpty) ...[
-              const SizedBox(height: 18),
+              // --- JUDUL RITUAL ---
+              Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: widget.ritual.color.withOpacity(0.15),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Center(
+                      child: Text(
+                        widget.ritual.emoji,
+                        style: const TextStyle(fontSize: 20),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.ritual.name,
+                          style: GoogleFonts.quicksand(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.onSurface,
+                          ),
+                        ),
+                        Text(
+                          'How did this ritual make your body and heart feel today?',
+                          style: GoogleFonts.nunitoSans(
+                            fontSize: 12,
+                            color: AppColors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+
+              // --- GENTLE FEELINGS (TAG CHIPS) ---
               Text(
-                'Past Reflections (${notes.length})',
-                style: GoogleFonts.quicksand(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.onSurface,
+                'GENTLE FEELINGS',
+                style: GoogleFonts.nunitoSans(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.2,
+                  color: const Color(0xFFA093B8),
                 ),
               ),
               const SizedBox(height: 8),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 140),
-                child: ListView.builder(
-                  shrinkWrap: true,
-                  itemCount: notes.length,
-                  itemBuilder: (context, idx) {
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 6),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceContainerLow,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        notes[idx],
-                        style: GoogleFonts.nunitoSans(
-                            fontSize: 13, color: AppColors.onSurface),
-                      ),
-                    );
-                  },
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _buildFeelingChip('✨ Refreshed', true),
+                  _buildFeelingChip('🌿 Calm & Light', false),
+                  _buildFeelingChip('💧 Met 8/8 cups', false),
+                  _buildFeelingChip('🌸 Midday boost', false),
+                ],
+              ),
+              const SizedBox(height: 20),
+
+              // --- YOUR MINDFUL THOUGHT (TEXT FIELD) ---
+              Text(
+                'YOUR MINDFUL THOUGHT',
+                style: GoogleFonts.nunitoSans(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.2,
+                  color: const Color(0xFFA093B8),
                 ),
               ),
+              const SizedBox(height: 8),
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFFE5DFEE)),
+                ),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                child: Column(
+                  children: [
+                    TextField(
+                      controller: _noteController,
+                      maxLines: 4,
+                      style: GoogleFonts.nunitoSans(fontSize: 14),
+                      decoration: InputDecoration(
+                        hintText:
+                            'e.g., added lemon slices & mint leaves from the garden, felt so energized!',
+                        hintStyle: GoogleFonts.nunitoSans(
+                          fontSize: 13,
+                          color: const Color(0xFFA093B8),
+                          height: 1.4,
+                        ),
+                        border: InputBorder.none,
+                        isDense: true,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.bookmark,
+                                size: 12, color: Color(0xFF5D9F88)),
+                            const SizedBox(width: 4),
+                            Text(
+                              'Saved to your petal diary',
+                              style: GoogleFonts.nunitoSans(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                                color: const Color(0xFF5D9F88),
+                              ),
+                            ),
+                          ],
+                        ),
+                        Text(
+                          '0/240',
+                          style: GoogleFonts.nunitoSans(
+                            fontSize: 10,
+                            color: const Color(0xFFA093B8),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // --- ATTACH PHOTO BUTTON ---
+              GestureDetector(
+                onTap: _pickImage,
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: const Color(0xFFE5DFEE)),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (_attachedImage == null) ...[
+                        const Icon(Icons.camera_alt_outlined,
+                            size: 16, color: AppColors.primary),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Attach photo of your moment',
+                          style: GoogleFonts.nunitoSans(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ] else ...[
+                        const Icon(Icons.check_circle,
+                            size: 16, color: Color(0xFF5D9F88)),
+                        const SizedBox(width: 8),
+                        Text(
+                          '1 photo attached 🌿',
+                          style: GoogleFonts.nunitoSans(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: const Color(0xFF5D9F88),
+                          ),
+                        ),
+                        const Spacer(),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: Image.file(_attachedImage!,
+                              width: 30, height: 30, fit: BoxFit.cover),
+                        ),
+                        const SizedBox(width: 12),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // --- QUOTE ---
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF0EBF5),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    const Text('💖', style: TextStyle(fontSize: 14)),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        '"A single glass of water is self-love in liquid form."',
+                        style: GoogleFonts.nunitoSans(
+                          fontSize: 11,
+                          fontStyle: FontStyle.italic,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF5D4F7A),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+
+              // --- TOMBOL AKSI (SKIP & SAVE) ---
+              Row(
+                children: [
+                  Expanded(
+                    flex: 1,
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        side: const BorderSide(color: Color(0xFFE5DFEE)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        backgroundColor: Colors.white,
+                      ),
+                      child: Text(
+                        'Skip',
+                        style: GoogleFonts.quicksand(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    flex: 2,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(20),
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF7E6BB5), Color(0xFFF2A385)],
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF7E6BB5).withOpacity(0.3),
+                            offset: const Offset(0, 4),
+                            blurRadius: 10,
+                          ),
+                        ],
+                      ),
+                      child: ElevatedButton(
+                        onPressed: _saveNote,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.transparent,
+                          shadowColor: Colors.transparent,
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              'Save to Petals',
+                              style: GoogleFonts.quicksand(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            const Text('🌸', style: TextStyle(fontSize: 14)),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ],
-          ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFeelingChip(String label, bool isSelected) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: isSelected ? const Color(0xFF246A55) : Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: isSelected ? null : Border.all(color: const Color(0xFFE5DFEE)),
+      ),
+      child: Text(
+        label,
+        style: GoogleFonts.nunitoSans(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          color: isSelected ? Colors.white : AppColors.onSurfaceVariant,
         ),
       ),
     );
