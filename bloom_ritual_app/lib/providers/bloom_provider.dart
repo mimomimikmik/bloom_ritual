@@ -29,7 +29,7 @@ class BloomProvider extends ChangeNotifier {
   bool _notificationsEnabled = true;
   bool _chimesActive = false;
 
-  String _selectedMood = 'Okay';
+  String _selectedMood = '';
   String get selectedMood => _selectedMood;
 
   void setMood(String mood) {
@@ -167,7 +167,7 @@ class BloomProvider extends ChangeNotifier {
         for (var r in _rituals) {
           r.isCompleted = false;
         }
-        _selectedMood = 'Okay';
+        _selectedMood = '';
         _ritualCompletedCount.clear();
         _hydrationGlasses = 0;
 

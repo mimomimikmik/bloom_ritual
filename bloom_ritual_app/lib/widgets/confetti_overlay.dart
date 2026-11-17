@@ -28,23 +28,18 @@ class ConfettiOverlayState extends State<ConfettiOverlay>
     _particles.clear();
     for (int i = 0; i < 60; i++) {
       _particles.add(ConfettiParticle(
-        color: [
-          const Color(0xFFB8A9D9),
-          const Color(0xFFFFB38E),
-          const Color(0xFF90C9B5),
-          const Color(0xFFF7A8B8),
-          const Color(0xFFFDE047),
-          const Color(0xFFEADDFF),
-        ][_random.nextInt(6)],
+        // Warna tidak digunakan lagi karena kita memakai emoji,
+        // tapi dibiarkan agar tidak error
+        color: Colors.pink,
         x: _random.nextDouble(),
         y: _random.nextDouble() * 0.4 + 0.3,
         angle: _random.nextDouble() * 2 * pi,
         velocity: _random.nextDouble() * 3 + 2,
-        size: _random.nextDouble() * 6 + 4,
+        size: _random.nextDouble() * 10 + 14, // Ukuran emoji (14-24)
       ));
     }
     _controller.forward(from: 0).then((_) {
-      if (mounted) _particles.clear();
+      if (mounted) setState(() => _particles.clear());
     });
   }
 
@@ -81,24 +76,49 @@ class ConfettiParticle {
 class ConfettiPainter extends CustomPainter {
   final List<ConfettiParticle> particles;
   final double animationValue;
+
+  // Daftar emoji bunga dan bintang
+  final List<String> _flowers = ['🌸', '🌺', '🌼', '🌷', '✨'];
+
   ConfettiPainter({required this.particles, required this.animationValue});
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint();
     for (var particle in particles) {
       final progress = animationValue;
       if (progress > 1.0) continue;
 
+      // Logika pergerakan (fisika parabola) tetap sama
       final dx = particle.x * size.width +
           cos(particle.angle) * particle.velocity * progress * 150;
       final dy = particle.y * size.height +
           sin(particle.angle) * particle.velocity * progress * 150 +
           (progress * progress * 300);
+
       final opacity = (1.0 - progress).clamp(0.0, 1.0);
 
-      paint.color = particle.color.withOpacity(opacity);
-      canvas.drawCircle(Offset(dx, dy), particle.size, paint);
+      // Pilih emoji secara acak (menggunakan ukuran partikel sebagai seed acak)
+      final emojiIndex = (particle.size * 100).toInt() % _flowers.length;
+      final emoji = _flowers[emojiIndex];
+
+      // Gambar Emoji menggunakan TextPainter
+      final textSpan = TextSpan(
+        text: emoji,
+        style: TextStyle(
+          fontSize: particle.size, // Ukuran emoji
+          color: Colors.white.withOpacity(opacity), // Efek memudar
+        ),
+      );
+
+      final textPainter = TextPainter(
+        text: textSpan,
+        textDirection: TextDirection.ltr,
+      );
+      textPainter.layout();
+
+      // Gambar tepat di tengah koordinat partikel
+      textPainter.paint(canvas,
+          Offset(dx - textPainter.width / 2, dy - textPainter.height / 2));
     }
   }
 

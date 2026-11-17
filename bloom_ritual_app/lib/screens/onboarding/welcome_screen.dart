@@ -1,13 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:provider/provider.dart';
-import 'package:flutter_animate/flutter_animate.dart';
-import '../../providers/bloom_provider.dart';
-import '../../theme/app_colors.dart';
-import '../../widgets/clay_card.dart';
+import 'dart:math';
+import '../../services/preferences_service.dart';
 import '../../widgets/confetti_overlay.dart';
-import '../../services/preferences_service.dart'; // Sesuaikan jika pakai solusi onboarding
 
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
@@ -20,6 +16,9 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   late TextEditingController _nameController;
   final GlobalKey<ConfettiOverlayState> _confettiKey =
       GlobalKey<ConfettiOverlayState>();
+
+  // State untuk animasi tombol
+  bool _isButtonPressed = false;
 
   @override
   void initState() {
@@ -34,15 +33,14 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   }
 
   void _handleStartRituals(BuildContext context) async {
-    // 1. Trigger ledakan confetti bunga
+    // 1. Trigger confetti
     _confettiKey.currentState?.trigger();
 
-    // 2. (Opsional) Tandai onboarding selesai jika kamu pakai shared_preferences
+    // 2. Tandai onboarding selesai
     await PreferencesService.setOnboardingCompleted();
 
-    // 3. Beri jeda sedikit agar animasi confetti terlihat sebelum pindah layar
-    await Future.delayed(const Duration(milliseconds: 600));
-
+    // 3. Jeda sebentar agar confetti terlihat, lalu pindah halaman
+    await Future.delayed(const Duration(milliseconds: 800));
     if (context.mounted) {
       context.go('/home');
     }
@@ -50,350 +48,461 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<BloomProvider>();
-
     return Scaffold(
+      backgroundColor: const Color(0xFFFCFAFE),
       body: Stack(
         children: [
-          // Panoramic Dreamscape Background
-          Positioned.fill(
-            child: Image.asset(
-              'assets/images/sanctuary_bg.png',
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) =>
-                  Container(color: AppColors.background),
-            ),
+          const Positioned.fill(
+            child: CustomPaint(painter: CheckeredStarPatternPainter()),
           ),
-          Positioned.fill(
-            child: Container(
-              color: AppColors.background.withOpacity(0.55),
-            ),
-          ),
+
           SafeArea(
-            child: SingleChildScrollView(
-              // <-- TAMBAHKAN INI
-              child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-                child: Column(
-                  children: [
-                    // Top Step 5 of 5
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        IconButton(
-                          icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                              size: 20),
-                          onPressed: () => context.go('/pick-rituals'),
-                          color: AppColors.primary,
-                          style: IconButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            padding: const EdgeInsets.all(10),
-                          ),
+            child: Column(
+              children: [
+                // --- HEADER ---
+                Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.arrow_back_rounded, size: 22),
+                        onPressed: () => context.go('/pick-rituals'),
+                        color: const Color(0xFF6D5D8C),
+                        style: IconButton.styleFrom(
+                          backgroundColor: const Color(0xFFF0EBF5),
+                          padding: const EdgeInsets.all(10),
                         ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 6),
-                          decoration: BoxDecoration(
-                            color:
-                                AppColors.surfaceContainerHigh.withOpacity(0.9),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(Icons.auto_awesome,
-                                  size: 14, color: AppColors.primary),
-                              const SizedBox(width: 6),
-                              Text(
-                                'Step 5 of 5',
-                                style: GoogleFonts.nunitoSans(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.primary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 40),
-                      ],
-                    ),
-
-                    const SizedBox(
-                        height: 40), // <-- GANTI Spacer(flex: 1) JADI SizedBox
-
-                    // Hero Title
-                    Text(
-                      "What's your nickname?",
-                      style: GoogleFonts.quicksand(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.onSurface,
                       ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      "I'll call you by this name every morning.",
-                      style: GoogleFonts.nunitoSans(
-                        fontSize: 15,
-                        color: AppColors.onSurfaceVariant,
-                      ),
-                    ),
-
-                    const SizedBox(height: 28),
-
-                    // Nickname Input Box
-                    ClayCard(
-                      padding: const EdgeInsets.all(16),
-                      color: Colors.white.withOpacity(0.95),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'YOUR MORNING COMPANION CALLS YOU',
-                            style: GoogleFonts.nunitoSans(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 1.2,
-                              color: AppColors.onSurfaceVariant,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Row(
-                            children: [
-                              const Text('🌸', style: TextStyle(fontSize: 24)),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: TextField(
-                                  controller: _nameController,
-                                  style: GoogleFonts.quicksand(
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.primary,
-                                  ),
-                                  decoration: const InputDecoration(
-                                    border: InputBorder.none,
-                                    isDense: true,
-                                  ),
-                                  onChanged: (val) => setState(() {}),
-                                ),
-                              ),
-                              const Icon(Icons.edit_note_rounded,
-                                  color: AppColors.primary, size: 24),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: 20),
-
-                    // Mochi Guide Card
-                    ClayCard(
-                      padding: const EdgeInsets.all(16),
-                      color: AppColors.surfaceContainerLow.withOpacity(0.9),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              color: AppColors.primaryFixed,
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Center(
-                              child: Text('🌱', style: TextStyle(fontSize: 24)),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Text(
-                                      'Mochi Guide',
-                                      style: GoogleFonts.quicksand(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppColors.primary,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      '· Just now',
-                                      style: GoogleFonts.nunitoSans(
-                                        fontSize: 11,
-                                        color: AppColors.outline,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 4),
-                                RichText(
-                                  text: TextSpan(
-                                    style: GoogleFonts.nunitoSans(
-                                      fontSize: 13,
-                                      color: AppColors.onSurface,
-                                      height: 1.4,
-                                    ),
-                                    children: [
-                                      const TextSpan(
-                                          text: '🌸 Nice to meet you, '),
-                                      TextSpan(
-                                        text: _nameController.text.isEmpty
-                                            ? 'Tania'
-                                            : _nameController.text,
-                                        style: GoogleFonts.quicksand(
-                                          fontWeight: FontWeight.w700,
-                                          color: AppColors.primary,
-                                        ),
-                                      ),
-                                      const TextSpan(
-                                        text:
-                                            "! We're going to create magical, gentle mornings together.",
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: 20),
-
-                    // Morning Trio Pills
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        _MorningPill(emoji: '☀️', label: 'Gentle Dawn'),
-                        const SizedBox(width: 8),
-                        _MorningPill(emoji: '☕', label: 'Sip Warmth'),
-                        const SizedBox(width: 8),
-                        _MorningPill(emoji: '🧘', label: 'Breathe Deep'),
-                      ],
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    // Subtle Lock Text
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.lock_outline_rounded,
-                            size: 13, color: AppColors.outline),
-                        const SizedBox(width: 6),
-                        Text(
-                          'You can change your nickname anytime in settings',
-                          style: GoogleFonts.nunitoSans(
-                            fontSize: 11,
-                            color: AppColors.outline,
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(
-                        height: 40), // <-- GANTI Spacer(flex: 2) JADI SizedBox
-
-                    // Start My Rituals CTA dengan Animasi Pulse
-                    SizedBox(
-                      width: double.infinity,
-                      height: 56,
-                      child: ElevatedButton(
-                        onPressed: () => _handleStartRituals(context),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          foregroundColor: Colors.white,
-                          elevation: 6,
-                          shadowColor: AppColors.primary.withOpacity(0.4),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(28),
-                          ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF0EBF5),
+                          borderRadius: BorderRadius.circular(20),
                         ),
                         child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
                           children: [
+                            const Icon(Icons.auto_awesome,
+                                size: 14, color: Color(0xFF6D5D8C)),
+                            const SizedBox(width: 6),
                             Text(
-                              'Start My Rituals',
-                              style: GoogleFonts.quicksand(
-                                fontSize: 18,
+                              'Step 5 of 5',
+                              style: GoogleFonts.nunitoSans(
+                                fontSize: 12,
                                 fontWeight: FontWeight.w700,
+                                color: const Color(0xFF6D5D8C),
                               ),
                             ),
-                            const SizedBox(width: 8),
-                            // Animasi bunga berdenyut di dalam tombol
-                            const Text('🌸', style: TextStyle(fontSize: 20))
-                                .animate(
-                                    onPlay: (controller) => controller.repeat())
-                                .shimmer(duration: 1200.ms, color: Colors.white)
-                                .scale(
-                                    begin: const Offset(1, 1),
-                                    end: const Offset(1.2, 1.2),
-                                    duration: 800.ms,
-                                    curve: Curves.easeInOut)
-                                .then()
-                                .scale(
-                                    begin: const Offset(1.2, 1.2),
-                                    end: const Offset(1, 1),
-                                    duration: 800.ms,
-                                    curve: Curves.easeInOut),
                           ],
                         ),
                       ),
-                    ).animate().shake(
-                        delay: 1.seconds,
-                        duration: 500.ms), // Efek goyang ringan di tombol
+                      const SizedBox(width: 44),
+                    ],
+                  ),
+                ),
 
-                    const SizedBox(height: 12),
+                // Gradient Progress Bar
+                Container(
+                  margin:
+                      const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                  height: 6,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(10),
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFFE8A1B8), Color(0xFFE89E75)],
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 24),
+
+                // --- ILUSTRASI SHINY STAR ---
+                Stack(
+                  clipBehavior: Clip.none,
+                  alignment: Alignment.center,
+                  children: [
+                    Container(
+                      width: 110,
+                      height: 110,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(36),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF9D88CA).withOpacity(0.15),
+                            offset: const Offset(0, 8),
+                            blurRadius: 24,
+                          ),
+                        ],
+                      ),
+                      child: const Center(
+                        child: Icon(Icons.auto_awesome,
+                            size: 50, color: Color(0xFFF8D66D)),
+                      ),
+                    ),
+                    Positioned(
+                      top: -10,
+                      right: -10,
+                      child: Container(
+                        width: 36,
+                        height: 36,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFF8C7C7),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Center(
+                            child: Text('🌸', style: TextStyle(fontSize: 18))),
+                      ),
+                    ),
+                    Positioned(
+                      bottom: -5,
+                      right: -15,
+                      child: const Icon(Icons.check_rounded,
+                          size: 40, color: Color(0xFFF05353)),
+                    ),
                   ],
                 ),
-              ),
+
+                const SizedBox(height: 32),
+
+                // --- TEXT TITLE ---
+                Text(
+                  'What\'s your nickname?',
+                  style: GoogleFonts.quicksand(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF2D243B),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'I\'ll call you by this name every morning.',
+                  style: GoogleFonts.nunitoSans(
+                    fontSize: 15,
+                    color: const Color(0xFF7A7186),
+                  ),
+                ),
+
+                const SizedBox(height: 24),
+
+                // --- KOTAK INPUT NAMA ---
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 20, vertical: 16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(24),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.white.withOpacity(0.9),
+                          offset: const Offset(0, -4),
+                          blurRadius: 8,
+                        ),
+                        BoxShadow(
+                          color: const Color(0xFF9D88CA).withOpacity(0.1),
+                          offset: const Offset(0, 6),
+                          blurRadius: 16,
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'YOUR MORNING COMPANION CALLS YOU',
+                          style: GoogleFonts.nunitoSans(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 1.2,
+                            color: const Color(0xFFA093B8),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            const Text('🌸', style: TextStyle(fontSize: 20)),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: TextField(
+                                controller: _nameController,
+                                style: GoogleFonts.quicksand(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w700,
+                                  color: const Color(0xFF5D4F7A),
+                                ),
+                                decoration: const InputDecoration(
+                                  isDense: true,
+                                  border: InputBorder.none,
+                                  contentPadding: EdgeInsets.zero,
+                                ),
+                              ),
+                            ),
+                            const Icon(Icons.edit_rounded,
+                                size: 20, color: Color(0xFF9D88CA)),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 20),
+
+                // --- KOTAK CHAT MOCHI GUIDE ---
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF0EBF5),
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: const BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Center(
+                              child:
+                                  Text('🌱', style: TextStyle(fontSize: 20))),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Text(
+                                    'Mochi Guide',
+                                    style: GoogleFonts.quicksand(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700,
+                                      color: const Color(0xFF5D4F7A),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  const Icon(Icons.circle,
+                                      size: 6, color: Color(0xFF5D9F88)),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    'Just now',
+                                    style: GoogleFonts.nunitoSans(
+                                      fontSize: 11,
+                                      color: const Color(0xFFA093B8),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                '🌸 Nice to meet you, Tania! We\'re going to create magical mornings together.',
+                                style: GoogleFonts.nunitoSans(
+                                  fontSize: 13,
+                                  color: const Color(0xFF5D4F7A),
+                                  height: 1.4,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                const Spacer(),
+
+                // --- PILIHAN WAKTU ---
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    _buildTimeOption('☀️', 'Gentle Dawn'),
+                    const SizedBox(width: 24),
+                    _buildTimeOption('☕', 'Sip Warmth'),
+                    const SizedBox(width: 24),
+                    _buildTimeOption('🌿', 'Breathe Deep'),
+                  ],
+                ),
+
+                const SizedBox(height: 24),
+
+                // --- TOMBOL START MY RITUALS DENGAN ANIMASI ---
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: GestureDetector(
+                    // Animasi mengecil saat ditekan
+                    onTapDown: (_) => setState(() => _isButtonPressed = true),
+                    onTapUp: (_) => setState(() => _isButtonPressed = false),
+                    onTapCancel: () => setState(() => _isButtonPressed = false),
+                    onTap: () => _handleStartRituals(context),
+                    child: AnimatedScale(
+                      scale: _isButtonPressed ? 0.96 : 1.0,
+                      duration: const Duration(milliseconds: 100),
+                      curve: Curves.easeInOut,
+                      child: Container(
+                        width: double.infinity,
+                        height: 60,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(30),
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFF9D88CA), Color(0xFFF2A385)],
+                            begin: Alignment.centerLeft,
+                            end: Alignment.centerRight,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFF9D88CA)
+                                  .withOpacity(_isButtonPressed ? 0.1 : 0.3),
+                              offset: Offset(0, _isButtonPressed ? 4 : 8),
+                              blurRadius: _isButtonPressed ? 8 : 16,
+                            ),
+                          ],
+                        ),
+                        child: Center(
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                'Start My Rituals',
+                                style: GoogleFonts.quicksand(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              const Text('🌸', style: TextStyle(fontSize: 18)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 12),
+
+                // --- FOOTER TEXT ---
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.lock_outline_rounded,
+                        size: 14, color: Color(0xFFA093B8)),
+                    const SizedBox(width: 6),
+                    Text(
+                      'You can change your nickname anytime in settings',
+                      style: GoogleFonts.nunitoSans(
+                        fontSize: 12,
+                        color: const Color(0xFFA093B8),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+              ],
             ),
           ),
 
-          // TAMBAHKAN OVERLAY CONFETTI DI SINI
+          // --- OVERLAY CONFETTI (Animasi Ledakan Bunga) ---
           ConfettiOverlay(key: _confettiKey),
         ],
       ),
     );
   }
-}
 
-class _MorningPill extends StatelessWidget {
-  final String emoji;
-  final String label;
-
-  const _MorningPill({required this.emoji, required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.8),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(emoji, style: const TextStyle(fontSize: 14)),
-          const SizedBox(width: 4),
-          Text(
-            label,
-            style: GoogleFonts.quicksand(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              color: AppColors.onSurface,
-            ),
+  Widget _buildTimeOption(String emoji, String label) {
+    return Column(
+      children: [
+        Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF9D88CA).withOpacity(0.08),
+                offset: const Offset(0, 4),
+                blurRadius: 10,
+              ),
+            ],
           ),
-        ],
-      ),
+          child:
+              Center(child: Text(emoji, style: const TextStyle(fontSize: 20))),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          label,
+          style: GoogleFonts.nunitoSans(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: const Color(0xFF7A7186),
+          ),
+        ),
+      ],
     );
   }
+}
+
+// --- CUSTOM PAINTER UNTUK BACKGROUND ---
+class CheckeredStarPatternPainter extends CustomPainter {
+  const CheckeredStarPatternPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final boxPaint = Paint()..style = PaintingStyle.fill;
+    const double boxSize = 30.0;
+    const double gap = 10.0;
+
+    for (double x = 0; x < size.width; x += boxSize + gap) {
+      for (double y = 0; y < size.height; y += boxSize + gap) {
+        if (((x / (boxSize + gap)).round() + (y / (boxSize + gap)).round()) %
+                2 ==
+            0) {
+          boxPaint.color = const Color(0xFFFFE5E5).withOpacity(0.3);
+        } else {
+          boxPaint.color = const Color(0xFFE5E5FF).withOpacity(0.3);
+        }
+
+        final rect = RRect.fromRectAndRadius(
+          Rect.fromLTWH(x, y, boxSize, boxSize),
+          const Radius.circular(6),
+        );
+        canvas.drawRRect(rect, boxPaint);
+      }
+    }
+
+    final random = Random(42);
+    final textStyle = TextStyle(
+      color: const Color(0xFF9D88CA).withOpacity(0.2),
+      fontSize: 14,
+    );
+
+    for (int i = 0; i < 30; i++) {
+      final dx = random.nextDouble() * size.width;
+      final dy = random.nextDouble() * size.height;
+
+      final textSpan = TextSpan(text: '✦', style: textStyle);
+      final textPainter = TextPainter(
+        text: textSpan,
+        textDirection: TextDirection.ltr,
+      );
+      textPainter.layout();
+      textPainter.paint(canvas, Offset(dx, dy));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
