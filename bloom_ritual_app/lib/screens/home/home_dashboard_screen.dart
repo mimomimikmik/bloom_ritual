@@ -283,8 +283,17 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                                     ),
                                   ),
                                   const SizedBox(width: 6),
+                                  // 👇 ANIMASI BUNGA NAIK TURUN
                                   const Text('🌸',
-                                      style: TextStyle(fontSize: 22)),
+                                          style: TextStyle(fontSize: 22))
+                                      .animate(
+                                          onPlay: (controller) =>
+                                              controller.repeat(reverse: true))
+                                      .moveY(
+                                          begin: 0,
+                                          end: -6,
+                                          duration: 1200.ms,
+                                          curve: Curves.easeInOut),
                                 ],
                               ),
                               const SizedBox(height: 4),
@@ -425,37 +434,88 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                                 ),
                                 GestureDetector(
                                   onTap: () {
+                                    // 1. Trigger Confetti
                                     _confettiKey.currentState?.trigger();
+
+                                    // 2. Efek suara & getaran
+                                    if (provider.chimesActive) {
+                                      SystemSound.play(SystemSoundType.click);
+                                    }
+                                    if (provider.hapticsEnabled) {
+                                      HapticFeedback.mediumImpact();
+                                    }
+
+                                    // 3. Ubah state jika belum full bloom
                                     if (!isFullBloom) {
                                       provider.completeAllForFullBloomDemo();
                                       setState(
                                           () => _showConfettiBanner = true);
+
+                                      // 4. Munculkan Pop Up "You are Glowing"
+                                      _showGlowingDialog(context, provider);
                                     }
                                   },
-                                  child: Container(
-                                    width: 50,
-                                    height: 50,
-                                    decoration: BoxDecoration(
-                                      color: AppColors.primaryFixed,
-                                      shape: BoxShape.circle,
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: Colors.white.withOpacity(0.9),
-                                          offset: const Offset(2, 2),
-                                          blurRadius: 4,
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Container(
+                                        width: 54,
+                                        height: 54,
+                                        decoration: BoxDecoration(
+                                          color: isFullBloom
+                                              ? const Color(
+                                                  0xFFD4F0E2) // Hijau pastel jika mekar
+                                              : AppColors
+                                                  .primaryFixed, // Warna asli jika tunas
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: isFullBloom
+                                                ? const Color(0xFF90C9B5)
+                                                : Colors.transparent,
+                                            width: 2,
+                                          ),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color:
+                                                  Colors.white.withOpacity(0.9),
+                                              offset: const Offset(2, 2),
+                                              blurRadius: 4,
+                                            ),
+                                          ],
                                         ),
-                                      ],
-                                    ),
-                                    child: Center(
-                                      child: Text(
-                                        isFullBloom ? '🌺' : '🌱',
-                                        style: const TextStyle(fontSize: 26),
-                                      )
-                                          .animate(target: isFullBloom ? 1 : 0)
-                                          .scale(duration: 300.ms)
-                                          .then()
-                                          .shake(),
-                                    ),
+                                        child: Center(
+                                          child: Text(
+                                            isFullBloom
+                                                ? '🌸'
+                                                : '🌱', // Tunas atau Bunga
+                                            style:
+                                                const TextStyle(fontSize: 28),
+                                          )
+                                              .animate(
+                                                  target: isFullBloom ? 1 : 0)
+                                              .scale(
+                                                  duration: 300.ms,
+                                                  curve: Curves.easeOutBack)
+                                              .then()
+                                              .shake(),
+                                        ),
+                                      ),
+                                      if (isFullBloom)
+                                        Padding(
+                                          padding:
+                                              const EdgeInsets.only(top: 4),
+                                          child: Text(
+                                            'Perfect\nDay',
+                                            textAlign: TextAlign.center,
+                                            style: GoogleFonts.nunitoSans(
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.w700,
+                                              color: const Color(0xFF246A55),
+                                              height: 1.1,
+                                            ),
+                                          ),
+                                        ),
+                                    ],
                                   ),
                                 ),
                               ],
@@ -1008,6 +1068,260 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
       ),
     );
   }
+}
+
+// 👇 FUNGSI UNTUK POP UP "YOU ARE GLOWING"
+void _showGlowingDialog(BuildContext context, BloomProvider provider) {
+  showDialog(
+    context: context,
+    barrierDismissible: true,
+    builder: (ctx) => Dialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(32)),
+      backgroundColor: const Color(0xFFFCFAFE),
+      child: Padding(
+        padding: const EdgeInsets.all(24.0),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Ikon Close di pojok kanan atas
+            Align(
+              alignment: Alignment.topRight,
+              child: GestureDetector(
+                onTap: () => Navigator.of(ctx).pop(),
+                child: Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.05),
+                        blurRadius: 4,
+                      ),
+                    ],
+                  ),
+                  child: const Icon(Icons.close, size: 16, color: Colors.grey),
+                ),
+              ),
+            ),
+
+            // Badge "All 6 Rituals Bloomed!"
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: const Color(0xFFD4F0E2), // Hijau pastel
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('🌸', style: TextStyle(fontSize: 14)),
+                  const SizedBox(width: 6),
+                  Text(
+                    'All 6 Rituals Bloomed! 🌟',
+                    style: GoogleFonts.nunitoSans(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFF246A55),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // Bunga Besar dengan Efek Bercahaya
+            Stack(
+              alignment: Alignment.center,
+              children: [
+                Container(
+                  width: 100,
+                  height: 100,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFFF7A8B8).withOpacity(0.3),
+                        blurRadius: 30,
+                        spreadRadius: 10,
+                      ),
+                    ],
+                  ),
+                ),
+                const Text('🌸', style: TextStyle(fontSize: 60))
+                    .animate(onPlay: (c) => c.repeat(reverse: true))
+                    .scale(
+                        begin: const Offset(1, 1),
+                        end: const Offset(1.1, 1.1),
+                        duration: 1500.ms),
+              ],
+            ),
+            const SizedBox(height: 16),
+
+            // Teks Judul
+            Text(
+              'You are Glowing, ${provider.userName}!',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.quicksand(
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+                color: AppColors.primary,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Your garden of mindfulness, hydration, and self-love has fully blossomed today. What a gorgeous day of harmony!',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.nunitoSans(
+                fontSize: 13,
+                color: AppColors.onSurfaceVariant,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 20),
+
+            // Badges (Poin & Streak)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF0E5),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    children: [
+                      const Text('🌸', style: TextStyle(fontSize: 12)),
+                      const SizedBox(width: 4),
+                      Text(
+                        '+50 Bloom\nPetals',
+                        style: GoogleFonts.nunitoSans(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFFD98B5B),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF0EBF5),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    children: [
+                      const Text('🔥', style: TextStyle(fontSize: 12)),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Perfect Day\nStreak +1',
+                        style: GoogleFonts.nunitoSans(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+
+            // Tombol Collect Petals
+            Container(
+              width: double.infinity,
+              height: 50,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(25),
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF9D88CA), Color(0xFFF2A385)],
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF9D88CA).withOpacity(0.3),
+                    offset: const Offset(0, 4),
+                    blurRadius: 10,
+                  ),
+                ],
+              ),
+              child: ElevatedButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.transparent,
+                  shadowColor: Colors.transparent,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(25)),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      'Collect Petals & Celebrate ',
+                      style: GoogleFonts.quicksand(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const Text('🌸', style: TextStyle(fontSize: 16)),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            // Tombol Bawah (Reflection & Share)
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => Navigator.of(ctx).pop(),
+                    icon: const Icon(Icons.receipt_long, size: 14),
+                    label: Text('View Today\'s\nReflection',
+                        style: GoogleFonts.nunitoSans(
+                            fontSize: 10, fontWeight: FontWeight.w700)),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.primary,
+                      side:
+                          BorderSide(color: AppColors.primary.withOpacity(0.3)),
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12)),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => Navigator.of(ctx).pop(),
+                    icon: const Icon(Icons.ios_share, size: 14),
+                    label: Text('Share Bloom\nCard',
+                        style: GoogleFonts.nunitoSans(
+                            fontSize: 10, fontWeight: FontWeight.w700)),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.primary,
+                      side:
+                          BorderSide(color: AppColors.primary.withOpacity(0.3)),
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12)),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class _HeaderIconButton extends StatelessWidget {
