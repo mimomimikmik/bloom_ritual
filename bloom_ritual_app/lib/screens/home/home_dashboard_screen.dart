@@ -10,6 +10,7 @@ import '../../widgets/clay_card.dart';
 import '../../widgets/confetti_overlay.dart';
 import '../shared/note_dialog.dart';
 import 'package:intl/intl.dart';
+import 'package:flutter/services.dart';
 
 class HomeDashboardScreen extends StatefulWidget {
   // ✅ FIX: hapus forceFullBloom & forceChimes (tidak pernah dipakai)
@@ -560,65 +561,103 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                                 children: _moods.map((m) {
                                   final isSel =
                                       m['label'] == provider.selectedMood;
-                                  return GestureDetector(
-                                    onTap: () {
-                                      // 👇 TRIGGER CONFETTI SAAT MOOD DIKLIK
-                                      _moodConfettiKey.currentState?.trigger();
-                                      provider.setMood(m['label']!);
-                                    },
-                                    child: AnimatedContainer(
-                                      duration:
-                                          const Duration(milliseconds: 200),
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 10, vertical: 8),
-                                      decoration: BoxDecoration(
-                                        color: isSel
-                                            ? Colors.white
-                                            : Colors.white.withOpacity(0.65),
-                                        borderRadius: BorderRadius.circular(16),
-                                        border: isSel
-                                            ? Border.all(
-                                                color: AppColors.primary,
-                                                width: 1.5)
-                                            : null,
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: const Color(0xFF9D88CA)
-                                                .withOpacity(
-                                                    isSel ? 0.2 : 0.08),
-                                            offset: const Offset(0, 3),
-                                            blurRadius: isSel ? 8 : 4,
-                                          ),
-                                        ],
-                                      ),
-                                      child: Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Text(m['emoji']!,
-                                                  style: const TextStyle(
-                                                      fontSize: 22))
-                                              .animate(target: isSel ? 1 : 0)
-                                              .scale(
-                                                  begin: const Offset(1, 1),
-                                                  end: const Offset(1.2, 1.2),
-                                                  duration: 200.ms),
-                                          const SizedBox(height: 4),
-                                          Text(
-                                            m['label']!,
-                                            style: GoogleFonts.nunitoSans(
-                                              fontSize: 11,
-                                              fontWeight: isSel
-                                                  ? FontWeight.w700
-                                                  : FontWeight.w600,
-                                              color: isSel
-                                                  ? AppColors.primary
-                                                  : AppColors.onSurfaceVariant,
+                                  return Builder(
+                                      // 👈 Gunakan Builder untuk mendapatkan context tombol
+                                      builder: (moodContext) {
+                                    return GestureDetector(
+                                      onTap: () {
+                                        // 1. Efek Suara & Getaran
+                                        if (provider.chimesActive) {
+                                          SystemSound.play(
+                                              SystemSoundType.click);
+                                          // Jika ingin suara "ting" khusus, bisa ganti dengan AudioPlayer
+                                        }
+                                        if (provider.hapticsEnabled) {
+                                          HapticFeedback.lightImpact();
+                                        }
+
+                                        // 2. Dapatkan posisi tombol untuk confetti
+                                        final RenderBox box = moodContext
+                                            .findRenderObject() as RenderBox;
+                                        final Offset localPosition =
+                                            box.localToGlobal(Offset.zero);
+                                        final Size boxSize = box.size;
+
+                                        // Konversi ke skala 0.0 - 1.0 (relatif terhadap layar)
+                                        final screenSize =
+                                            MediaQuery.of(context).size;
+                                        final Offset origin = Offset(
+                                          (localPosition.dx +
+                                                  boxSize.width / 2) /
+                                              screenSize.width,
+                                          (localPosition.dy +
+                                                  boxSize.height / 2) /
+                                              screenSize.height,
+                                        );
+
+                                        // 3. Trigger Confetti dari posisi tombol
+                                        _moodConfettiKey.currentState
+                                            ?.trigger(origin: origin);
+
+                                        // 4. Ubah state mood
+                                        provider.setMood(m['label']!);
+                                      },
+                                      child: AnimatedContainer(
+                                        duration:
+                                            const Duration(milliseconds: 200),
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 10, vertical: 8),
+                                        decoration: BoxDecoration(
+                                          color: isSel
+                                              ? Colors.white
+                                              : Colors.white.withOpacity(0.65),
+                                          borderRadius:
+                                              BorderRadius.circular(16),
+                                          border: isSel
+                                              ? Border.all(
+                                                  color: AppColors.primary,
+                                                  width: 1.5)
+                                              : null,
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: const Color(0xFF9D88CA)
+                                                  .withOpacity(
+                                                      isSel ? 0.2 : 0.08),
+                                              offset: const Offset(0, 3),
+                                              blurRadius: isSel ? 8 : 4,
                                             ),
-                                          ),
-                                        ],
+                                          ],
+                                        ),
+                                        child: Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Text(m['emoji']!,
+                                                    style: const TextStyle(
+                                                        fontSize: 22))
+                                                .animate(target: isSel ? 1 : 0)
+                                                .scale(
+                                                    begin: const Offset(1, 1),
+                                                    end: const Offset(1.2, 1.2),
+                                                    duration: 200.ms),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              m['label']!,
+                                              style: GoogleFonts.nunitoSans(
+                                                fontSize: 11,
+                                                fontWeight: isSel
+                                                    ? FontWeight.w700
+                                                    : FontWeight.w600,
+                                                color: isSel
+                                                    ? AppColors.primary
+                                                    : AppColors
+                                                        .onSurfaceVariant,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
-                                    ),
-                                  );
+                                    );
+                                  });
                                 }).toList(),
                               ),
                             ],
