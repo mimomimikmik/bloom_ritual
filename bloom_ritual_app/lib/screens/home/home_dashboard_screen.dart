@@ -434,114 +434,64 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                                 ),
                                 GestureDetector(
                                   onTap: () {
-                                    // 1. Trigger Confetti
                                     _confettiKey.currentState?.trigger();
-
-                                    // 2. Efek suara & getaran
                                     if (provider.chimesActive) {
                                       SystemSound.play(SystemSoundType.click);
                                     }
                                     if (provider.hapticsEnabled) {
                                       HapticFeedback.mediumImpact();
                                     }
-
-                                    // 3. Ubah state jika belum full bloom
                                     if (!isFullBloom) {
                                       provider.completeAllForFullBloomDemo();
                                       setState(
                                           () => _showConfettiBanner = true);
-
-                                      // 4. Munculkan Pop Up "You are Glowing"
                                       _showGlowingDialog(context, provider);
                                     }
                                   },
                                   child: Column(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      // 👇 LINGKARAN TOMBOL
                                       Container(
-                                        width: 54,
-                                        height: 54,
+                                        width: 56,
+                                        height: 56,
                                         decoration: BoxDecoration(
                                           color: isFullBloom
-                                              ? const Color(
-                                                  0xFFD4F0E2) // Hijau pastel jika mekar
-                                              : const Color(
-                                                  0xFFF0EBF5), // Warna asli jika tunas
+                                              ? const Color(0xFFD4F0E2)
+                                              : const Color(0xFFF0EBF5),
                                           shape: BoxShape.circle,
                                           border: Border.all(
                                             color: isFullBloom
                                                 ? const Color(0xFF90C9B5)
-                                                : Colors.transparent,
+                                                : const Color(0xFF9D88CA)
+                                                    .withOpacity(0.5),
                                             width: 2,
                                           ),
-                                          boxShadow: [
-                                            BoxShadow(
-                                              color:
-                                                  Colors.white.withOpacity(0.9),
-                                              offset: const Offset(2, 2),
-                                              blurRadius: 4,
-                                            ),
-                                          ],
                                         ),
+                                        // 👇 KITA PAKSA TAMPILKAN TEKS EMOJI DI SINI
                                         child: Center(
                                           child: Text(
-                                            isFullBloom
-                                                ? '🌸'
-                                                : '🌱', // Tunas atau Bunga
-                                            style:
-                                                const TextStyle(fontSize: 28),
-                                          )
-                                              .animate(
-                                                  target: isFullBloom ? 1 : 0)
-                                              .scale(
-                                                  duration: 300.ms,
-                                                  curve: Curves.easeOutBack)
-                                              .then()
-                                              .shake(),
+                                            isFullBloom ? '🌸' : '🌱',
+                                            style: const TextStyle(
+                                              fontSize: 32, // Perbesar sedikit
+                                            ),
+                                          ),
                                         ),
                                       ),
-
-                                      // 👇 TEKS DI BAWAH TOMBOL
                                       const SizedBox(height: 6),
-                                      Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          const Text('✨',
-                                              style: TextStyle(fontSize: 10)),
-                                          const SizedBox(width: 2),
-                                          Text(
-                                            isFullBloom
-                                                ? 'Perfect\nDay'
-                                                : 'Celebrate',
-                                            textAlign: TextAlign.center,
-                                            style: GoogleFonts.nunitoSans(
-                                              fontSize: 10,
-                                              fontWeight: FontWeight.w700,
-                                              color: isFullBloom
-                                                  ? const Color(0xFF246A55)
-                                                  : AppColors.primary,
-                                              height: 1.1,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-
-                                      if (isFullBloom)
-                                        Padding(
-                                          padding:
-                                              const EdgeInsets.only(top: 4),
-                                          child: Text(
-                                            'Perfect\nDay',
-                                            textAlign: TextAlign.center,
-                                            style: GoogleFonts.nunitoSans(
-                                              fontSize: 10,
-                                              fontWeight: FontWeight.w700,
-                                              color: const Color(0xFF246A55),
-                                              height: 1.1,
-                                            ),
-                                          ),
+                                      Text(
+                                        isFullBloom
+                                            ? 'Perfect\nDay'
+                                            : '✨ Celebrate',
+                                        textAlign: TextAlign.center,
+                                        style: GoogleFonts.nunitoSans(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w700,
+                                          color: isFullBloom
+                                              ? const Color(0xFF246A55)
+                                              : AppColors.primary,
+                                          height: 1.1,
                                         ),
+                                      ),
                                     ],
                                   ),
                                 ),
