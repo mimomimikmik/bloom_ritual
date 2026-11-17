@@ -877,9 +877,16 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                                       ),
                                       GestureDetector(
                                         onTap: () {
+                                          // 1. Simpan status SEBELUM diubah
+                                          final wasCompleted =
+                                              ritual.isCompleted;
+
+                                          // 2. Ubah status ritual
                                           provider
                                               .toggleRitualComplete(ritual.id);
-                                          if (!ritual.isCompleted) {
+
+                                          // 3. Jika sebelumnya BELUM selesai (artinya baru dicentang), picu burst
+                                          if (!wasCompleted) {
                                             if (provider.chimesActive) {
                                               SystemSound.play(
                                                   SystemSoundType.click);
@@ -926,26 +933,26 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                                       ),
                                     ],
                                   ),
-                                  if (_recentlyCompletedId == ritual.id &&
-                                      ritual.isCompleted)
-                                    Positioned(
-                                      right: 15,
-                                      top: -10,
+                                  // 👇 ANIMASI BURST (DIPERBAIKI POSISINYA)
+                                  if (_recentlyCompletedId == ritual.id)
+                                    Positioned.fill(
                                       child: IgnorePointer(
-                                        child: const Text(
-                                          '✨🌟✨',
-                                          style: TextStyle(fontSize: 28),
-                                        )
-                                            .animate()
-                                            .scale(
-                                              begin: const Offset(0.3, 0.3),
-                                              end: const Offset(1.8, 1.8),
-                                              duration: 400.ms,
-                                              curve: Curves.easeOutBack,
-                                            )
-                                            .fadeOut(
-                                                delay: 300.ms,
-                                                duration: 300.ms),
+                                        child: Center(
+                                          child: const Text(
+                                            '✨🌟✨',
+                                            style: TextStyle(fontSize: 32),
+                                          )
+                                              .animate()
+                                              .scale(
+                                                begin: const Offset(0.2, 0.2),
+                                                end: const Offset(2.0, 2.0),
+                                                duration: 400.ms,
+                                                curve: Curves.easeOutBack,
+                                              )
+                                              .fadeOut(
+                                                  delay: 300.ms,
+                                                  duration: 300.ms),
+                                        ),
                                       ),
                                     ),
                                 ],
