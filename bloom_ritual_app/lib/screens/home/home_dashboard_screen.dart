@@ -13,7 +13,6 @@ import 'package:intl/intl.dart';
 import 'package:flutter/services.dart';
 
 class HomeDashboardScreen extends StatefulWidget {
-  // ✅ FIX: hapus forceFullBloom & forceChimes (tidak pernah dipakai)
   const HomeDashboardScreen({super.key});
 
   @override
@@ -24,10 +23,12 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
     with SingleTickerProviderStateMixin {
   bool _showConfettiBanner = false;
 
+  // 👇 State untuk animasi burst
+  String? _recentlyCompletedId;
+
   final GlobalKey<ConfettiOverlayState> _confettiKey =
       GlobalKey<ConfettiOverlayState>();
 
-  // 👇 TAMBAHKAN BARIS INI UNTUK MOOD CONFETTI
   final GlobalKey<ConfettiOverlayState> _moodConfettiKey =
       GlobalKey<ConfettiOverlayState>();
 
@@ -42,7 +43,6 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
   @override
   void initState() {
     super.initState();
-    // ✅ FIX: hapus logika forceFullBloom & forceChimes
   }
 
   @override
@@ -467,13 +467,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                                             width: 2,
                                           ),
                                         ),
-                                        // 👇 KITA PAKSA TAMPILKAN TEKS EMOJI DI SINI
                                         child: Center(
-                                          child: Text(
-                                            isFullBloom ? '🌸' : '🌱',
-                                            style: const TextStyle(
-                                              fontSize: 32, // Perbesar sedikit
-                                            ),
+                                          child: _FloatingEmoji(
+                                            emoji: isFullBloom ? '🌸' : '🌱',
                                           ),
                                         ),
                                       ),
@@ -598,29 +594,22 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                                 children: _moods.map((m) {
                                   final isSel =
                                       m['label'] == provider.selectedMood;
-                                  return Builder(
-                                      // 👈 Gunakan Builder untuk mendapatkan context tombol
-                                      builder: (moodContext) {
+                                  return Builder(builder: (moodContext) {
                                     return GestureDetector(
                                       onTap: () {
-                                        // 1. Efek Suara & Getaran
                                         if (provider.chimesActive) {
                                           SystemSound.play(
                                               SystemSoundType.click);
-                                          // Jika ingin suara "ting" khusus, bisa ganti dengan AudioPlayer
                                         }
                                         if (provider.hapticsEnabled) {
                                           HapticFeedback.lightImpact();
                                         }
 
-                                        // 2. Dapatkan posisi tombol untuk confetti
                                         final RenderBox box = moodContext
                                             .findRenderObject() as RenderBox;
                                         final Offset localPosition =
                                             box.localToGlobal(Offset.zero);
                                         final Size boxSize = box.size;
-
-                                        // Konversi ke skala 0.0 - 1.0 (relatif terhadap layar)
                                         final screenSize =
                                             MediaQuery.of(context).size;
                                         final Offset origin = Offset(
@@ -632,11 +621,8 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                                               screenSize.height,
                                         );
 
-                                        // 3. Trigger Confetti dari posisi tombol
                                         _moodConfettiKey.currentState
                                             ?.trigger(origin: origin);
-
-                                        // 4. Ubah state mood
                                         provider.setMood(m['label']!);
                                       },
                                       child: AnimatedContainer(
@@ -702,8 +688,6 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                               .animate()
                               .fadeIn(delay: 200.ms)
                               .slideY(begin: 0.1, end: 0),
-
-                          // 👇 OVERLAY CONFETTI KHUSUS MOOD
                           Positioned.fill(
                             child: IgnorePointer(
                               child: ConfettiOverlay(key: _moodConfettiKey),
@@ -735,7 +719,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Text(
-                                  isFullBloom ? 'All 6 Bloomed 🌸' : 'Flow',
+                                  isFullBloom ? 'All Bloomed 🌸' : 'Flow',
                                   style: GoogleFonts.nunitoSans(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w700,
@@ -761,6 +745,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                         ],
                       ).animate().fadeIn(delay: 300.ms),
                       const SizedBox(height: 8),
+                      // 👇 DAILY RITUALS DENGAN EFEK BURST & CORET
                       ...activeRituals.asMap().entries.map((entry) {
                         final index = entry.key;
                         final ritual = entry.value;
@@ -774,133 +759,203 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                               color: ritual.isCompleted
                                   ? Colors.white.withOpacity(0.95)
                                   : Colors.white.withOpacity(0.85),
-                              child: Row(
+                              child: Stack(
+                                clipBehavior: Clip.none,
                                 children: [
-                                  Container(
-                                    width: 44,
-                                    height: 44,
-                                    decoration: BoxDecoration(
-                                      color: ritual.color.withOpacity(0.25),
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: Center(
-                                      child: Text(
-                                        ritual.emoji,
-                                        style: const TextStyle(fontSize: 22),
+                                  Row(
+                                    children: [
+                                      Container(
+                                        width: 44,
+                                        height: 44,
+                                        decoration: BoxDecoration(
+                                          color: ritual.color.withOpacity(0.25),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: Center(
+                                          child: Text(
+                                            ritual.emoji,
+                                            style:
+                                                const TextStyle(fontSize: 22),
+                                          ),
+                                        ),
                                       ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          ritual.name,
-                                          style: GoogleFonts.quicksand(
-                                            fontSize: 15,
-                                            fontWeight: FontWeight.w700,
-                                            color: AppColors.onSurface,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          ritual.description,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: GoogleFonts.nunitoSans(
-                                            fontSize: 12,
-                                            color: AppColors.onSurfaceVariant,
-                                          ),
-                                        ),
-                                        if (provider.ritualNotes[ritual.id]
-                                                ?.isNotEmpty ??
-                                            false)
-                                          Padding(
-                                            padding:
-                                                const EdgeInsets.only(top: 4),
-                                            child: Row(
-                                              children: [
-                                                const Icon(
-                                                  Icons.mode_comment_outlined,
-                                                  size: 11,
-                                                  color: AppColors.tertiary,
-                                                ),
-                                                const SizedBox(width: 4),
-                                                Expanded(
-                                                  child: Text(
-                                                    provider
-                                                        .ritualNotes[ritual.id]!
-                                                        .first,
-                                                    maxLines: 1,
-                                                    overflow:
-                                                        TextOverflow.ellipsis,
-                                                    style:
-                                                        GoogleFonts.nunitoSans(
-                                                      fontSize: 11,
-                                                      fontStyle:
-                                                          FontStyle.italic,
-                                                      color: AppColors.tertiary,
-                                                      fontWeight:
-                                                          FontWeight.w600,
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              ritual.name,
+                                              style: GoogleFonts.quicksand(
+                                                fontSize: 15,
+                                                fontWeight: FontWeight.w700,
+                                                color: ritual.isCompleted
+                                                    ? AppColors.onSurfaceVariant
+                                                    : AppColors.onSurface,
+                                                decoration: ritual.isCompleted
+                                                    ? TextDecoration.lineThrough
+                                                    : TextDecoration.none,
+                                                decorationColor:
+                                                    AppColors.primary,
+                                                decorationThickness: 2,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              ritual.isCompleted
+                                                  ? 'Completed with love!'
+                                                  : ritual.description,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: GoogleFonts.nunitoSans(
+                                                fontSize: 12,
+                                                color: ritual.isCompleted
+                                                    ? const Color(0xFF5D9F88)
+                                                    : AppColors
+                                                        .onSurfaceVariant,
+                                                fontWeight: ritual.isCompleted
+                                                    ? FontWeight.w700
+                                                    : FontWeight.normal,
+                                              ),
+                                            ),
+                                            if (provider.ritualNotes[ritual.id]
+                                                    ?.isNotEmpty ??
+                                                false)
+                                              Padding(
+                                                padding: const EdgeInsets.only(
+                                                    top: 4),
+                                                child: Row(
+                                                  children: [
+                                                    const Icon(
+                                                        Icons
+                                                            .mode_comment_outlined,
+                                                        size: 11,
+                                                        color:
+                                                            AppColors.tertiary),
+                                                    const SizedBox(width: 4),
+                                                    Expanded(
+                                                      child: Text(
+                                                        provider
+                                                            .ritualNotes[
+                                                                ritual.id]!
+                                                            .first,
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
+                                                        style: GoogleFonts
+                                                            .nunitoSans(
+                                                          fontSize: 11,
+                                                          fontStyle:
+                                                              FontStyle.italic,
+                                                          color: AppColors
+                                                              .tertiary,
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                        ),
+                                                      ),
                                                     ),
-                                                  ),
+                                                  ],
                                                 ),
-                                              ],
+                                              ),
+                                          ],
+                                        ),
+                                      ),
+                                      IconButton(
+                                        icon: const Icon(
+                                            Icons.mode_comment_outlined,
+                                            size: 18),
+                                        color: AppColors.primaryContainer,
+                                        tooltip: (provider
+                                                    .ritualNotes[ritual.id]
+                                                    ?.isNotEmpty ??
+                                                false)
+                                            ? 'View notes (${provider.ritualNotes[ritual.id]!.length})'
+                                            : 'Add note',
+                                        onPressed: () =>
+                                            NoteDialog.show(context, ritual),
+                                      ),
+                                      GestureDetector(
+                                        onTap: () {
+                                          provider
+                                              .toggleRitualComplete(ritual.id);
+                                          if (!ritual.isCompleted) {
+                                            if (provider.chimesActive) {
+                                              SystemSound.play(
+                                                  SystemSoundType.click);
+                                            }
+                                            if (provider.hapticsEnabled) {
+                                              HapticFeedback.lightImpact();
+                                            }
+
+                                            setState(() =>
+                                                _recentlyCompletedId =
+                                                    ritual.id);
+                                            Future.delayed(
+                                                const Duration(
+                                                    milliseconds: 600), () {
+                                              if (mounted)
+                                                setState(() =>
+                                                    _recentlyCompletedId =
+                                                        null);
+                                            });
+                                          }
+                                        },
+                                        child: AnimatedContainer(
+                                          duration:
+                                              const Duration(milliseconds: 200),
+                                          width: 30,
+                                          height: 30,
+                                          decoration: BoxDecoration(
+                                            color: ritual.isCompleted
+                                                ? const Color(0xFF246A55)
+                                                : Colors.transparent,
+                                            shape: BoxShape.circle,
+                                            border: Border.all(
+                                              color: ritual.isCompleted
+                                                  ? const Color(0xFF246A55)
+                                                  : AppColors.outlineVariant,
+                                              width: 2,
                                             ),
                                           ),
-                                      ],
-                                    ),
-                                  ),
-                                  IconButton(
-                                    icon: const Icon(
-                                        Icons.mode_comment_outlined,
-                                        size: 18),
-                                    color: AppColors.primaryContainer,
-                                    tooltip: (provider.ritualNotes[ritual.id]
-                                                ?.isNotEmpty ??
-                                            false)
-                                        ? 'View notes (${provider.ritualNotes[ritual.id]!.length})'
-                                        : 'Add note',
-                                    onPressed: () =>
-                                        NoteDialog.show(context, ritual),
-                                  ),
-                                  GestureDetector(
-                                    onTap: () => provider
-                                        .toggleRitualComplete(ritual.id),
-                                    child: AnimatedContainer(
-                                      duration:
-                                          const Duration(milliseconds: 200),
-                                      width: 30,
-                                      height: 30,
-                                      decoration: BoxDecoration(
-                                        color: ritual.isCompleted
-                                            ? AppColors.tertiary
-                                            : Colors.transparent,
-                                        shape: BoxShape.circle,
-                                        border: Border.all(
-                                          color: ritual.isCompleted
-                                              ? AppColors.tertiary
-                                              : AppColors.outlineVariant,
-                                          width: 2,
+                                          child: ritual.isCompleted
+                                              ? const Icon(Icons.check,
+                                                  color: Colors.white, size: 16)
+                                              : null,
                                         ),
                                       ),
-                                      child: ritual.isCompleted
-                                          ? const Icon(Icons.check,
-                                              color: Colors.white, size: 16)
-                                          : null,
-                                    ),
+                                    ],
                                   ),
+                                  if (_recentlyCompletedId == ritual.id &&
+                                      ritual.isCompleted)
+                                    Positioned(
+                                      right: 15,
+                                      top: -10,
+                                      child: IgnorePointer(
+                                        child: const Text(
+                                          '✨🌟✨',
+                                          style: TextStyle(fontSize: 28),
+                                        )
+                                            .animate()
+                                            .scale(
+                                              begin: const Offset(0.3, 0.3),
+                                              end: const Offset(1.8, 1.8),
+                                              duration: 400.ms,
+                                              curve: Curves.easeOutBack,
+                                            )
+                                            .fadeOut(
+                                                delay: 300.ms,
+                                                duration: 300.ms),
+                                      ),
+                                    ),
                                 ],
                               ),
                             ),
-                          )
-                              .animate()
-                              .fadeIn(delay: (400 + index * 100).ms)
-                              .slideX(
-                                  begin: 0.1, end: 0, curve: Curves.easeOut),
-                        );
+                          ),
+                        )
+                            .animate()
+                            .fadeIn(delay: (400 + index * 100).ms)
+                            .slideX(begin: 0.1, end: 0, curve: Curves.easeOut);
                       }),
                       const SizedBox(height: 12),
                       Row(
@@ -1339,6 +1394,52 @@ class _HeaderIconButton extends StatelessWidget {
                     fontSize: 10, fontWeight: FontWeight.w700, color: color)),
           ],
         ),
+      ),
+    );
+  }
+}
+
+// 👇 WIDGET ANIMASI BUNGA NAIK-TURUN (DENGAN SLIDE TRANSITION YANG AMAN)
+class _FloatingEmoji extends StatefulWidget {
+  final String emoji;
+  const _FloatingEmoji({required this.emoji});
+
+  @override
+  State<_FloatingEmoji> createState() => _FloatingEmojiState();
+}
+
+class _FloatingEmojiState extends State<_FloatingEmoji>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<Offset> _animation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    )..repeat(reverse: true);
+
+    _animation = Tween<Offset>(
+      begin: Offset.zero,
+      end: const Offset(0, -0.15),
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SlideTransition(
+      position: _animation,
+      child: Text(
+        widget.emoji,
+        style: const TextStyle(fontSize: 32),
       ),
     );
   }
