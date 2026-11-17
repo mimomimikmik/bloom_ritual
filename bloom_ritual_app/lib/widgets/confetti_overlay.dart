@@ -78,7 +78,7 @@ class ConfettiPainter extends CustomPainter {
   final double animationValue;
 
   // Daftar emoji bunga dan bintang
-  final List<String> _flowers = ['🌸', '🌺', '🌼', '🌷', '✨'];
+  final List<String> _flowers = ['🌸', '🌺', '🌼', '🍃', '🌟', '✨'];
 
   ConfettiPainter({required this.particles, required this.animationValue});
 

@@ -26,6 +26,10 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
   final GlobalKey<ConfettiOverlayState> _confettiKey =
       GlobalKey<ConfettiOverlayState>();
 
+  // 👇 TAMBAHKAN BARIS INI UNTUK MOOD CONFETTI
+  final GlobalKey<ConfettiOverlayState> _moodConfettiKey =
+      GlobalKey<ConfettiOverlayState>();
+
   final List<Map<String, String>> _moods = [
     {'emoji': '🥺', 'label': 'Sad'},
     {'emoji': '☁️', 'label': 'Mellow'},
@@ -513,103 +517,124 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                       ).animate().fadeIn(delay: 100.ms).slideY(
                           begin: 0.2, end: 0, curve: Curves.easeOutBack),
                       const SizedBox(height: 18),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      // 👇 BUNGKUS DENGAN STACK UNTUK CONFETTI MOOD
+                      Stack(
+                        clipBehavior: Clip.none,
                         children: [
-                          Row(
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                'How do you feel today?',
-                                style: GoogleFonts.quicksand(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.onSurface,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: AppColors.surfaceContainerHigh,
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Text(
-                                  'Self-Care',
-                                  style: GoogleFonts.nunitoSans(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.primary,
+                              Row(
+                                children: [
+                                  Text(
+                                    'How do you feel today?',
+                                    style: GoogleFonts.quicksand(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.onSurface,
+                                    ),
                                   ),
-                                ),
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 8, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.surfaceContainerHigh,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Text(
+                                      'Self-Care',
+                                      style: GoogleFonts.nunitoSans(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.primary,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: _moods.map((m) {
+                                  final isSel =
+                                      m['label'] == provider.selectedMood;
+                                  return GestureDetector(
+                                    onTap: () {
+                                      // 👇 TRIGGER CONFETTI SAAT MOOD DIKLIK
+                                      _moodConfettiKey.currentState?.trigger();
+                                      provider.setMood(m['label']!);
+                                    },
+                                    child: AnimatedContainer(
+                                      duration:
+                                          const Duration(milliseconds: 200),
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 10, vertical: 8),
+                                      decoration: BoxDecoration(
+                                        color: isSel
+                                            ? Colors.white
+                                            : Colors.white.withOpacity(0.65),
+                                        borderRadius: BorderRadius.circular(16),
+                                        border: isSel
+                                            ? Border.all(
+                                                color: AppColors.primary,
+                                                width: 1.5)
+                                            : null,
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: const Color(0xFF9D88CA)
+                                                .withOpacity(
+                                                    isSel ? 0.2 : 0.08),
+                                            offset: const Offset(0, 3),
+                                            blurRadius: isSel ? 8 : 4,
+                                          ),
+                                        ],
+                                      ),
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(m['emoji']!,
+                                                  style: const TextStyle(
+                                                      fontSize: 22))
+                                              .animate(target: isSel ? 1 : 0)
+                                              .scale(
+                                                  begin: const Offset(1, 1),
+                                                  end: const Offset(1.2, 1.2),
+                                                  duration: 200.ms),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            m['label']!,
+                                            style: GoogleFonts.nunitoSans(
+                                              fontSize: 11,
+                                              fontWeight: isSel
+                                                  ? FontWeight.w700
+                                                  : FontWeight.w600,
+                                              color: isSel
+                                                  ? AppColors.primary
+                                                  : AppColors.onSurfaceVariant,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                }).toList(),
                               ),
                             ],
-                          ),
-                          const SizedBox(height: 10),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: _moods.map((m) {
-                              final isSel = m['label'] == provider.selectedMood;
-                              return GestureDetector(
-                                onTap: () => provider.setMood(m['label']!),
-                                child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 200),
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 10, vertical: 8),
-                                  decoration: BoxDecoration(
-                                    color: isSel
-                                        ? Colors.white
-                                        : Colors.white.withOpacity(0.65),
-                                    borderRadius: BorderRadius.circular(16),
-                                    border: isSel
-                                        ? Border.all(
-                                            color: AppColors.primary,
-                                            width: 1.5)
-                                        : null,
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: const Color(0xFF9D88CA)
-                                            .withOpacity(isSel ? 0.2 : 0.08),
-                                        offset: const Offset(0, 3),
-                                        blurRadius: isSel ? 8 : 4,
-                                      ),
-                                    ],
-                                  ),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(m['emoji']!,
-                                              style:
-                                                  const TextStyle(fontSize: 22))
-                                          .animate(target: isSel ? 1 : 0)
-                                          .scale(
-                                              begin: const Offset(1, 1),
-                                              end: const Offset(1.2, 1.2),
-                                              duration: 200.ms),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        m['label']!,
-                                        style: GoogleFonts.nunitoSans(
-                                          fontSize: 11,
-                                          fontWeight: isSel
-                                              ? FontWeight.w700
-                                              : FontWeight.w600,
-                                          color: isSel
-                                              ? AppColors.primary
-                                              : AppColors.onSurfaceVariant,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              );
-                            }).toList(),
+                          )
+                              .animate()
+                              .fadeIn(delay: 200.ms)
+                              .slideY(begin: 0.1, end: 0),
+
+                          // 👇 OVERLAY CONFETTI KHUSUS MOOD
+                          Positioned.fill(
+                            child: IgnorePointer(
+                              child: ConfettiOverlay(key: _moodConfettiKey),
+                            ),
                           ),
                         ],
-                      )
-                          .animate()
-                          .fadeIn(delay: 200.ms)
-                          .slideY(begin: 0.1, end: 0),
+                      ),
                       const SizedBox(height: 20),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
