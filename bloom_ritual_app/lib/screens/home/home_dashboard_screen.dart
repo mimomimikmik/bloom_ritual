@@ -458,6 +458,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                                   child: Column(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
+                                      // 👇 LINGKARAN TOMBOL
                                       Container(
                                         width: 54,
                                         height: 54,
@@ -465,8 +466,8 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                                           color: isFullBloom
                                               ? const Color(
                                                   0xFFD4F0E2) // Hijau pastel jika mekar
-                                              : AppColors
-                                                  .primaryFixed, // Warna asli jika tunas
+                                              : const Color(
+                                                  0xFFF0EBF5), // Warna asli jika tunas
                                           shape: BoxShape.circle,
                                           border: Border.all(
                                             color: isFullBloom
@@ -500,6 +501,32 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                                               .shake(),
                                         ),
                                       ),
+
+                                      // 👇 TEKS DI BAWAH TOMBOL
+                                      const SizedBox(height: 6),
+                                      Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          const Text('✨',
+                                              style: TextStyle(fontSize: 10)),
+                                          const SizedBox(width: 2),
+                                          Text(
+                                            isFullBloom
+                                                ? 'Perfect\nDay'
+                                                : 'Celebrate',
+                                            textAlign: TextAlign.center,
+                                            style: GoogleFonts.nunitoSans(
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.w700,
+                                              color: isFullBloom
+                                                  ? const Color(0xFF246A55)
+                                                  : AppColors.primary,
+                                              height: 1.1,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+
                                       if (isFullBloom)
                                         Padding(
                                           padding:
