@@ -67,8 +67,6 @@ class BloomProvider extends ChangeNotifier {
   static const String _keySelectedFeel = 'bloom_selected_feel';
   static const String _keyHydrationGlasses = 'bloom_hydration_glasses';
 
-  // ✅ FIX: state maps dipindahkan ke atas sebagai field instance
-  // agar bisa diakses langsung tanpa fallback ke default
   final Map<String, String> _ritualCadence = {};
   final Map<String, String> _ritualCharm = {};
   final Map<String, String> _ritualReminderTime = {};
@@ -81,6 +79,9 @@ class BloomProvider extends ChangeNotifier {
       r.isSelected = _selectedRitualIds.contains(r.id);
     }
     _weeklyCompleted = [3, 4, 5, 4, 5, 6, 0];
+
+    // 🔥 Tambahkan inisialisasi _startDate di sini
+    _startDate = _dateOnly(DateTime.now().subtract(const Duration(days: 30)));
   }
 
   Future<void> init() async {
@@ -100,7 +101,7 @@ class BloomProvider extends ChangeNotifier {
           _dailyHistory.clear();
           decoded.forEach((dateKey, value) {
             final date = DateTime.parse(dateKey);
-            _dailyHistory[date] = Map<String, bool>.from(value);
+            _dailyHistory[_dateOnly(date)] = Map<String, bool>.from(value);
           });
         } catch (e) {
           debugPrint("Gagal load history: $e");
@@ -118,7 +119,7 @@ class BloomProvider extends ChangeNotifier {
             (value as Map<String, dynamic>).forEach((ritualId, noteList) {
               dayNotes[ritualId] = List<String>.from(noteList);
             });
-            _dailyNotes[date] = dayNotes;
+            _dailyNotes[_dateOnly(date)] = dayNotes;
           });
         } catch (_) {}
       }
@@ -259,8 +260,6 @@ class BloomProvider extends ChangeNotifier {
       _selectedFeel = prefs.getString(_keySelectedFeel) ?? 'Pill';
       _activeTab = prefs.getString(_keyActiveTab) ?? 'Active';
 
-      // ✅ FIX: isi map dengan default values dari ritual SEBELUM notifyListeners
-      // Ini kunci utama agar setTargetCount pertama kali langsung update UI!
       for (var r in _rituals) {
         _ritualTargetCount.putIfAbsent(r.id, () => r.targetCount ?? 5);
         _ritualCadence.putIfAbsent(r.id, () => 'Everyday');
@@ -346,12 +345,10 @@ class BloomProvider extends ChangeNotifier {
   List<Ritual> get activeRituals => _rituals
       .where((r) => _selectedRitualIds.contains(r.id) && !r.isArchived)
       .toList();
-  // Di dalam class BloomProvider
   List<Ritual> get allRituals => _rituals.where((r) => !r.isArchived).toList();
-
-  // Optional: getter untuk ritual yang sudah selesai hari ini
   List<Ritual> get completedRituals =>
       _rituals.where((r) => r.isCompleted && !r.isArchived).toList();
+
   int get streakDays => _streakDays;
   String get userName => _userName;
   Set<String> get selectedRitualIds => _selectedRitualIds;
@@ -652,7 +649,7 @@ class BloomProvider extends ChangeNotifier {
   String get activeTab => _activeTab;
   static const String _keyActiveTab = 'bloom_active_tab';
   void setActiveTab(String tab) {
-    if (_activeTab == tab) return; // ✅ guard: tidak notify kalau sama
+    if (_activeTab == tab) return;
     _activeTab = tab;
     notifyListeners();
   }
@@ -860,7 +857,7 @@ class BloomProvider extends ChangeNotifier {
     });
   }
 
-  // ===== STATE DINAMIS PER RITUAL (getter & setter) =====
+  // ===== STATE DINAMIS PER RITUAL =====
   String getCadence(String ritualId) => _ritualCadence[ritualId] ?? 'Everyday';
   void setCadence(String ritualId, String cadence) {
     _ritualCadence[ritualId] = cadence;
@@ -890,7 +887,6 @@ class BloomProvider extends ChangeNotifier {
   }
 
   int getTargetCount(String ritualId) {
-    // ✅ FIX: langsung pakai nilai dari map. Sudah diisi default saat init()
     if (_ritualTargetCount.containsKey(ritualId)) {
       return _ritualTargetCount[ritualId]!;
     }
@@ -901,7 +897,6 @@ class BloomProvider extends ChangeNotifier {
   }
 
   void setTargetCount(String ritualId, int count) {
-    // ✅ FIX: paksa update map dulu, baru notify
     _ritualTargetCount[ritualId] = count.clamp(1, 50);
 
     final ritual = getRitualById(ritualId);
@@ -984,22 +979,24 @@ class BloomProvider extends ChangeNotifier {
     super.dispose();
   }
 
-  // ===== GETTER UNTUK STATISTIK DINAMIS =====
+  // ============================================================
+  // ============== STATISTIK DINAMIS (PERBAIKAN) ===============
+  // ============================================================
 
-  // 1. Filter Tanggal (This Month, This Week, dll)
-  DateTime _startDate =
-      DateTime.now().subtract(const Duration(days: 30)); // Default: This Month
+  // Filter Tanggal
+  late DateTime _startDate;
   DateTime get startDate => _startDate;
   String _filterLabel = 'This Month';
   String get filterLabel => _filterLabel;
 
   void setDateFilter(DateTime start, String label) {
-    _startDate = start;
+    // 🔥 Pastikan selalu date-only (tanpa jam)
+    _startDate = _dateOnly(start);
     _filterLabel = label;
     notifyListeners();
   }
 
-  // 2. Data Grafik Last 7 Days (Mengambil dari _dailyHistory)
+  // Data Grafik Last 7 Days
   List<int> get last7DaysCompleted {
     final today = _dateOnly(DateTime.now());
     return List.generate(7, (index) {
@@ -1009,14 +1006,15 @@ class BloomProvider extends ChangeNotifier {
     });
   }
 
-  // 3. Data Grafik Last 4 Weeks (Mengambil dari _dailyHistory)
+  // Data Grafik Last 4 Weeks
   List<int> get last4WeeksCompleted {
     final today = _dateOnly(DateTime.now());
     return List.generate(4, (weekIndex) {
       int total = 0;
-      // Hitung 7 hari ke belakang untuk setiap minggu
       for (int day = 0; day < 7; day++) {
-        final date = today.subtract(Duration(days: (3 - weekIndex) * 7 + day));
+        // weekIndex 3 = minggu ini (termasuk hari ini)
+        final daysAgo = (3 - weekIndex) * 7 + day;
+        final date = today.subtract(Duration(days: daysAgo));
         final history = _dailyHistory[date] ?? {};
         total += history.values.where((isDone) => isDone).length;
       }
@@ -1024,21 +1022,51 @@ class BloomProvider extends ChangeNotifier {
     });
   }
 
-  // 4. Data Petals Bloomed (Persentase per Ritual berdasarkan filter tanggal)
+  // 🔥 PERBAIKAN UTAMA: Petals Bloomed (Persentase per Ritual)
   List<Map<String, dynamic>> get ritualBreakdown {
-    final active = activeRituals;
-    final totalDays = DateTime.now().difference(_startDate).inDays + 1;
+    final today = _dateOnly(DateTime.now());
+    final active =
+        allRituals; // Gunakan semua ritual aktif (bukan hanya selected)
 
+    // 1. Tentukan tanggal awal efektif
+    DateTime effectiveStart;
+    if (_filterLabel == 'All Time') {
+      // Cari tanggal paling awal di history
+      if (_dailyHistory.isNotEmpty) {
+        effectiveStart =
+            _dailyHistory.keys.reduce((a, b) => a.isBefore(b) ? a : b);
+      } else {
+        effectiveStart = today;
+      }
+    } else {
+      effectiveStart = _startDate;
+    }
+
+    // 2. Hitung total hari dalam rentang (minimal 1)
+    int totalDays = today.difference(effectiveStart).inDays + 1;
+    if (totalDays < 1) totalDays = 1;
+
+    // 3. Hitung persentase per ritual
     return active.map((ritual) {
-      int completedCount = 0;
+      int completedDays = 0;
       for (int i = 0; i < totalDays; i++) {
-        final date = _dateOnly(_startDate.add(Duration(days: i)));
+        final date = _dateOnly(effectiveStart.add(Duration(days: i)));
         if (_dailyHistory[date]?[ritual.id] == true) {
-          completedCount++;
+          completedDays++;
         }
       }
-      final percent =
-          totalDays > 0 ? (completedCount / totalDays).clamp(0.0, 1.0) : 0.0;
+
+      // 🔥 Fallback: jika hari ini completed tapi history belum tercatat
+      final todayKey = _dateOnly(today);
+      if (completedDays == 0 &&
+          ritual.isCompleted &&
+          _dailyHistory[todayKey]?[ritual.id] != true) {
+        // Anggap hari ini completed (minimal 1 hari)
+        completedDays = 1;
+      }
+
+      final percent = (completedDays / totalDays).clamp(0.0, 1.0);
+
       return {
         'name': ritual.name,
         'emoji': ritual.emoji,
@@ -1050,12 +1078,28 @@ class BloomProvider extends ChangeNotifier {
           (a, b) => (b['percent'] as double).compareTo(a['percent'] as double));
   }
 
-  // 5. Total Ritual Selesai sesuai Filter
+  // Total Ritual Selesai sesuai Filter
   int get filteredCompletedCount {
+    final today = _dateOnly(DateTime.now());
+
+    DateTime effectiveStart;
+    if (_filterLabel == 'All Time') {
+      if (_dailyHistory.isNotEmpty) {
+        effectiveStart =
+            _dailyHistory.keys.reduce((a, b) => a.isBefore(b) ? a : b);
+      } else {
+        effectiveStart = today;
+      }
+    } else {
+      effectiveStart = _startDate;
+    }
+
     int total = 0;
-    final days = DateTime.now().difference(_startDate).inDays + 1;
+    int days = today.difference(effectiveStart).inDays + 1;
+    if (days < 1) days = 1;
+
     for (int i = 0; i < days; i++) {
-      final date = _dateOnly(_startDate.add(Duration(days: i)));
+      final date = _dateOnly(effectiveStart.add(Duration(days: i)));
       final history = _dailyHistory[date] ?? {};
       total += history.values.where((isDone) => isDone).length;
     }
