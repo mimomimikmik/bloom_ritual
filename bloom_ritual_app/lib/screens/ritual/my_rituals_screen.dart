@@ -19,49 +19,78 @@ class MyRitualsScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            _buildHeader(context, provider),
-            Expanded(
-              // ✅ FIX: KeyedSubtree memaksa rebuild saat tab berubah
-              child: KeyedSubtree(
-                key: ValueKey('rituals_content_$activeTab'),
-                child: ListView(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-                  children: [
-                    _buildSanctuaryHeroCard(
-                        context, activeCount, activeTab, provider),
-                    const SizedBox(height: 16),
-                    _buildCraftButton(context),
-                    const SizedBox(height: 24),
+      body: Stack(
+        children: [
+          // 🔽 1. BACKGROUND GAMBAR
+          Positioned.fill(
+            child: Image.asset(
+              'assets/images/bg_image.png',
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) =>
+                  Container(color: AppColors.background),
+            ),
+          ),
 
-                    // ✅ FIX: switch case bersih
-                    if (activeTab == 'Active')
-                      _buildActiveTabContent(context, provider)
-                    else if (activeTab == 'Explore')
-                      _buildExploreTabContent()
-                    else if (activeTab == 'Bundles')
-                      _buildBundlesTabContent()
-                    else if (activeTab == 'Archive')
-                      _buildArchiveTabContent(context, provider)
-                    else
-                      _buildActiveTabContent(context, provider),
-
-                    const SizedBox(height: 24),
-                    _buildCuratedPacksSection(context),
-                    const SizedBox(height: 16),
-                    _buildChimeToggle(provider),
-                    const SizedBox(height: 24),
+          // 🔽 2. OVERLAY GRADIENT biar teks & card tetap terbaca
+          Positioned.fill(
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    AppColors.background.withOpacity(0.70),
+                    AppColors.background.withOpacity(0.40),
+                    AppColors.background.withOpacity(0.75),
                   ],
+                  stops: const [0.0, 0.5, 1.0],
                 ),
               ),
             ),
-            const BottomNavBar(currentIndex: 1),
-          ],
-        ),
+          ),
+
+          // 🔽 3. KONTEN (sama seperti sebelumnya, dibungkus SafeArea)
+          SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                _buildHeader(context, provider),
+                Expanded(
+                  child: KeyedSubtree(
+                    key: ValueKey('rituals_content_$activeTab'),
+                    child: ListView(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 20, vertical: 16),
+                      children: [
+                        _buildSanctuaryHeroCard(
+                            context, activeCount, activeTab, provider),
+                        const SizedBox(height: 16),
+                        _buildCraftButton(context),
+                        const SizedBox(height: 24),
+                        if (activeTab == 'Active')
+                          _buildActiveTabContent(context, provider)
+                        else if (activeTab == 'Explore')
+                          _buildExploreTabContent()
+                        else if (activeTab == 'Bundles')
+                          _buildBundlesTabContent()
+                        else if (activeTab == 'Archive')
+                          _buildArchiveTabContent(context, provider)
+                        else
+                          _buildActiveTabContent(context, provider),
+                        const SizedBox(height: 24),
+                        _buildCuratedPacksSection(context),
+                        const SizedBox(height: 16),
+                        _buildChimeToggle(provider),
+                        const SizedBox(height: 24),
+                      ],
+                    ),
+                  ),
+                ),
+                const BottomNavBar(currentIndex: 1),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
