@@ -1,660 +1,888 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../providers/bloom_provider.dart';
-import '../../theme/app_colors.dart';
 import '../../widgets/bottom_nav_bar.dart';
-import '../../widgets/clay_card.dart';
 import 'package:intl/intl.dart';
 
-class RitualStatisticsScreen extends StatelessWidget {
+class RitualStatisticsScreen extends StatefulWidget {
   const RitualStatisticsScreen({super.key});
 
+  @override
+  State<RitualStatisticsScreen> createState() => _RitualStatisticsScreenState();
+}
+
+class _RitualStatisticsScreenState extends State<RitualStatisticsScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<BloomProvider>();
 
-    // ===== DATA DINAMIS =====
-    final consistencyPercent = (provider.consistencyRate * 100).round();
-    final bloomsEarned = provider.totalBloomsEarned;
-    final mindfulnessMinutes = provider.totalMindfulnessMinutes;
-    final mindfulnessHours = (mindfulnessMinutes / 60).toStringAsFixed(1);
-    final weeklyCompleted = provider.weeklyCompleted;
-    final maxWeekly = weeklyCompleted.isEmpty
-        ? 1
-        : weeklyCompleted.reduce((a, b) => a > b ? a : b);
-    final categoryBreakdown = provider.categoryBreakdown;
+    // Data Dinamis
+    final completedToday = provider.completedCount;
+    final totalRituals = provider.totalCount;
+    final consistencyPercent =
+        totalRituals > 0 ? (completedToday / totalRituals * 100).round() : 0;
+    final streakDays = provider.streakDays;
 
-    // Day labels untuk 7 hari terakhir (index 0 = 6 hari lalu, 6 = hari ini)
-    // Membuat label hari dinamis (6 hari lalu s/d hari ini)
+    final weeklyData = provider.last7DaysCompleted;
+    final monthlyData = provider.last4WeeksCompleted;
+    final ritualBreakdown = provider.ritualBreakdown;
+
+    // 🔥 FIX: cari ritual dengan persentase tertinggi tanpa reduce (hindari type error)
+    Map<String, dynamic>? faithfulRitual;
+    if (ritualBreakdown.isNotEmpty) {
+      faithfulRitual = ritualBreakdown.first;
+      for (final item in ritualBreakdown) {
+        final currentPercent = (item['percent'] as num?)?.toDouble() ?? 0.0;
+        final bestPercent =
+            (faithfulRitual?['percent'] as num?)?.toDouble() ?? 0.0;
+        if (currentPercent > bestPercent) {
+          faithfulRitual = item;
+        }
+      }
+    }
+
+    // 🔥 FIX: maxY grafik 7 hari dibuat dinamis
+    final maxWeekly =
+        weeklyData.isNotEmpty ? weeklyData.reduce((a, b) => a > b ? a : b) : 10;
+    final maxY = (maxWeekly < 5 ? 5 : maxWeekly + 2).toDouble();
+
     final now = DateTime.now();
     final dayLabels = List.generate(7, (index) {
       final date = now.subtract(Duration(days: 6 - index));
-      return DateFormat('E')
-          .format(date); // 'E' menghasilkan 'Mon', 'Tue', 'Wed', dll.
+      return DateFormat('E').format(date);
     });
 
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              AppColors.gradientTop,
-              AppColors.gradientMid,
-              AppColors.gradientBottom,
-            ],
-          ),
-        ),
-        child: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              // ===== HEADER =====
-              Padding(
+      backgroundColor: const Color(0xFFFAF8FC),
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            // --- HEADER & FILTER ---
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            'Bloom Stats ',
+                            style: GoogleFonts.quicksand(
+                              fontSize: 24,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF2D243B),
+                            ),
+                          ),
+                          const Text('🌸', style: TextStyle(fontSize: 20)),
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Watching your habits blossom\ngently',
+                        style: GoogleFonts.nunitoSans(
+                          fontSize: 12,
+                          color: const Color(0xFF7A7186),
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
+                  ),
+                  // 👇 FILTER DROPDOWN YANG BERFUNGSI
+                  PopupMenuButton<String>(
+                    onSelected: (value) {
+                      final now = DateTime.now();
+                      if (value == 'This Week') {
+                        provider.setDateFilter(
+                            now.subtract(const Duration(days: 7)), value);
+                      } else if (value == 'This Month') {
+                        provider.setDateFilter(
+                            now.subtract(const Duration(days: 30)), value);
+                      } else if (value == 'All Time') {
+                        provider.setDateFilter(DateTime(2020), value);
+                      }
+                    },
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16)),
+                    color: Colors.white,
+                    itemBuilder: (context) => [
+                      _buildMenuItem('This Week', provider.filterLabel),
+                      _buildMenuItem('This Month', provider.filterLabel),
+                      _buildMenuItem('All Time', provider.filterLabel),
+                    ],
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF9D88CA).withOpacity(0.05),
+                            blurRadius: 4,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          Text(
+                            provider.filterLabel,
+                            style: GoogleFonts.nunitoSans(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF2D243B),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          const Icon(Icons.keyboard_arrow_down,
+                              size: 16, color: Color(0xFF2D243B)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ).animate().fadeIn(duration: 400.ms),
+
+            Expanded(
+              child: ListView(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                children: [
+                  // --- KARTU STATISTIK ATAS ---
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: _buildStatCard(
+                          icon: '🍃',
+                          iconBgColor: const Color(0xFFE6F4EA),
+                          value: '$completedToday',
+                          valueColor: const Color(0xFF246A55),
+                          label: 'COMPLETED',
+                          subLabel: 'Sprout bloomed!',
+                          subLabelIcon: '🌱',
+                          badgeText: 'Today',
+                          badgeBgColor: const Color(0xFFF5F5F5),
+                          badgeTextColor: const Color(0xFF7A7186),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _buildStatCard(
+                          icon: '✨',
+                          iconBgColor: const Color(0xFFF0EBF5),
+                          value: '$consistencyPercent%',
+                          valueColor: const Color(0xFF675492),
+                          label: 'CONSISTENCY',
+                          subLabel: 'Starting warm',
+                          subLabelIcon: '📈',
+                          badgeText: '+5%',
+                          badgeBgColor: const Color(0xFFF0EBF5),
+                          badgeTextColor: const Color(0xFF9D88CA),
+                        ),
+                      ),
+                    ],
+                  ).animate().fadeIn(delay: 100.ms),
+
+                  const SizedBox(height: 12),
+
+                  // --- BARIS 2: STREAK & FAITHFUL ---
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(30),
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 24,
+                                height: 24,
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFFFFF0E5),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Center(
+                                  child: Text('🔥',
+                                      style: TextStyle(fontSize: 12)),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Current Streak',
+                                      style: GoogleFonts.nunitoSans(
+                                        fontSize: 9,
+                                        fontWeight: FontWeight.w700,
+                                        color: const Color(0xFF2D243B),
+                                      ),
+                                    ),
+                                    Text(
+                                      '$streakDays Day gentle rhythm',
+                                      style: GoogleFonts.nunitoSans(
+                                        fontSize: 9,
+                                        color: const Color(0xFF7A7186),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(30),
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 24,
+                                height: 24,
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFFF7E8F0),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Center(
+                                  child: Text('💖',
+                                      style: TextStyle(fontSize: 12)),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Faithful: ${faithfulRitual != null ? faithfulRitual['name'] : 'None'}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: GoogleFonts.nunitoSans(
+                                        fontSize: 9,
+                                        fontWeight: FontWeight.w700,
+                                        color: const Color(0xFF9D88CA),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ).animate().fadeIn(delay: 200.ms),
+
+                  const SizedBox(height: 16),
+
+                  // --- GRAFIK 7 HARI TERAKHIR ---
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(24),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFF9D88CA).withOpacity(0.04),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'Ritual Statistics',
-                          style: GoogleFonts.quicksand(
-                            fontSize: 26,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.onSurface,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Your mindful consistency at a glance',
-                          style: GoogleFonts.nunitoSans(
-                            fontSize: 13,
-                            color: AppColors.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Text('📈', style: TextStyle(fontSize: 20)),
-                    ),
-                  ],
-                ),
-              ).animate().fadeIn(duration: 400.ms).slideY(begin: -0.1, end: 0),
-
-              // ===== CONTENT =====
-              Expanded(
-                child: ListView(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                  children: [
-                    // ===== SUMMARY METRICS GRID =====
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _MetricCard(
-                            emoji: '🔥',
-                            value: '${provider.streakDays} Day',
-                            label: 'Current Streak',
-                            color: AppColors.secondaryFixed,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: _MetricCard(
-                            emoji: '🌸',
-                            value: '$bloomsEarned',
-                            label: 'Blooms Earned',
-                            color: AppColors.primaryFixed,
-                          ),
-                        ),
-                      ],
-                    )
-                        .animate()
-                        .fadeIn(delay: 100.ms)
-                        .slideX(begin: -0.1, end: 0),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _MetricCard(
-                            emoji: '🎯',
-                            value: '$consistencyPercent%',
-                            label: 'Consistency Rate',
-                            color: const Color(0xFFD5EAE0),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: _MetricCard(
-                            emoji: '⏳',
-                            value: '$mindfulnessHours hrs',
-                            label: 'Total Mindfulness',
-                            color: const Color(0xFFFFF0D4),
-                          ),
-                        ),
-                      ],
-                    )
-                        .animate()
-                        .fadeIn(delay: 150.ms)
-                        .slideX(begin: 0.1, end: 0),
-
-                    const SizedBox(height: 20),
-
-                    // ===== WEEKLY ACTIVITY BAR CHART =====
-                    ClayCard(
-                      padding: const EdgeInsets.all(18),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                'Weekly Activity',
-                                style: GoogleFonts.quicksand(
-                                  fontSize: 16,
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Row(
+                              children: [
+                                Text(
+                                  'Last 7 Days Flow ',
+                                  style: GoogleFonts.quicksand(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                    color: const Color(0xFF2D243B),
+                                  ),
+                                ),
+                                const Text('🌿',
+                                    style: TextStyle(fontSize: 14)),
+                              ],
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF0EBF5),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                '${weeklyData.isNotEmpty ? weeklyData.last : 0} bloomed',
+                                style: GoogleFonts.nunitoSans(
+                                  fontSize: 9,
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.onSurface,
+                                  color: const Color(0xFF5D4F7A),
                                 ),
                               ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 10, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: AppColors.surfaceContainerHigh,
-                                  borderRadius: BorderRadius.circular(12),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        SizedBox(
+                          height: 150,
+                          child: LineChart(
+                            LineChartData(
+                              gridData: FlGridData(show: false),
+                              titlesData: FlTitlesData(
+                                show: true,
+                                bottomTitles: AxisTitles(
+                                  sideTitles: SideTitles(
+                                    showTitles: true,
+                                    getTitlesWidget: (value, meta) {
+                                      return Padding(
+                                        padding:
+                                            const EdgeInsets.only(top: 10.0),
+                                        child: Text(
+                                          dayLabels[value.toInt()],
+                                          style: GoogleFonts.nunitoSans(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w600,
+                                            color: const Color(0xFF7A7186),
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                    reservedSize: 30,
+                                  ),
                                 ),
-                                child: Text(
-                                  'This Week',
+                                leftTitles: const AxisTitles(
+                                    sideTitles: SideTitles(showTitles: false)),
+                                topTitles: const AxisTitles(
+                                    sideTitles: SideTitles(showTitles: false)),
+                                rightTitles: const AxisTitles(
+                                    sideTitles: SideTitles(showTitles: false)),
+                              ),
+                              borderData: FlBorderData(show: false),
+                              minX: 0,
+                              maxX: 6,
+                              minY: 0,
+                              maxY: maxY,
+                              lineBarsData: [
+                                LineChartBarData(
+                                  spots: List.generate(
+                                      7,
+                                      (i) => FlSpot(
+                                          i.toDouble(),
+                                          weeklyData.length > i
+                                              ? weeklyData[i].toDouble()
+                                              : 0)),
+                                  isCurved: true,
+                                  color: const Color(0xFF9D88CA),
+                                  barWidth: 3,
+                                  isStrokeCapRound: true,
+                                  dotData: FlDotData(
+                                    show: true,
+                                    getDotPainter:
+                                        (spot, percent, barData, index) {
+                                      return FlDotCirclePainter(
+                                        radius: 3,
+                                        color: Colors.white,
+                                        strokeWidth: 2,
+                                        strokeColor: const Color(0xFF9D88CA),
+                                      );
+                                    },
+                                  ),
+                                  belowBarData: BarAreaData(
+                                    show: true,
+                                    gradient: LinearGradient(
+                                      colors: [
+                                        const Color(0xFF9D88CA)
+                                            .withOpacity(0.2),
+                                        const Color(0xFF9D88CA)
+                                            .withOpacity(0.0),
+                                      ],
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ).animate().fadeIn(delay: 300.ms),
+
+                  const SizedBox(height: 16),
+
+                  // --- LAST 4 WEEKS BLOOM ---
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(24),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFF9D88CA).withOpacity(0.04),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Text(
+                                      'Last 4 Weeks Bloom ',
+                                      style: GoogleFonts.quicksand(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                        color: const Color(0xFF2D243B),
+                                      ),
+                                    ),
+                                    const Text('🌸',
+                                        style: TextStyle(fontSize: 14)),
+                                  ],
+                                ),
+                                Text(
+                                  'Monthly habit growth journey',
                                   style: GoogleFonts.nunitoSans(
                                     fontSize: 11,
+                                    color: const Color(0xFF7A7186),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const Icon(Icons.bar_chart_rounded,
+                                size: 20, color: Color(0xFFFFB38E)),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        SizedBox(
+                          height: 100,
+                          child: BarChart(
+                            BarChartData(
+                              alignment: BarChartAlignment.spaceAround,
+                              maxY: (monthlyData.isNotEmpty
+                                      ? (monthlyData
+                                              .reduce((a, b) => a > b ? a : b) +
+                                          5)
+                                      : 20)
+                                  .toDouble(),
+                              barTouchData: BarTouchData(enabled: false),
+                              titlesData: FlTitlesData(
+                                show: true,
+                                bottomTitles: AxisTitles(
+                                  sideTitles: SideTitles(
+                                    showTitles: true,
+                                    getTitlesWidget: (value, meta) {
+                                      return Padding(
+                                        padding:
+                                            const EdgeInsets.only(top: 8.0),
+                                        child: Text(
+                                          'Wk ${value.toInt() + 1}',
+                                          style: GoogleFonts.nunitoSans(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w600,
+                                            color: const Color(0xFF7A7186),
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                    reservedSize: 24,
+                                  ),
+                                ),
+                                leftTitles: const AxisTitles(
+                                    sideTitles: SideTitles(showTitles: false)),
+                                topTitles: const AxisTitles(
+                                    sideTitles: SideTitles(showTitles: false)),
+                                rightTitles: const AxisTitles(
+                                    sideTitles: SideTitles(showTitles: false)),
+                              ),
+                              gridData: FlGridData(show: false),
+                              borderData: FlBorderData(show: false),
+                              barGroups: List.generate(4, (i) {
+                                return BarChartGroupData(
+                                  x: i,
+                                  barRods: [
+                                    BarChartRodData(
+                                      toY: monthlyData.length > i
+                                          ? monthlyData[i].toDouble()
+                                          : 0,
+                                      width: 16,
+                                      color: const Color(0xFFFFB38E),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                  ],
+                                );
+                              }),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFF0E5),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Center(
+                            child: Text(
+                              "You're building gentle momentum, ${provider.userName}! 🌸",
+                              style: GoogleFonts.nunitoSans(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: const Color(0xFFD98B5B),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ).animate().fadeIn(delay: 400.ms),
+
+                  const SizedBox(height: 16),
+
+                  // --- PETALS BLOOMED (Dinamis - SEMUA RITUAL) ---
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(24),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFF9D88CA).withOpacity(0.04),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Row(
+                              children: [
+                                Text(
+                                  'Petals Bloomed ',
+                                  style: GoogleFonts.quicksand(
+                                    fontSize: 15,
                                     fontWeight: FontWeight.w700,
-                                    color: AppColors.primary,
+                                    color: const Color(0xFF2D243B),
                                   ),
                                 ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 20),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceAround,
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: List.generate(7, (i) {
-                              final count = weeklyCompleted[i];
-                              final isPeak = count == maxWeekly && count > 0;
-                              final isToday = i == 6;
-                              final value =
-                                  maxWeekly == 0 ? 0.0 : count / maxWeekly;
-                              return _ChartBar(
-                                day: dayLabels[i],
-                                value: value,
-                                completedCount: count,
-                                isPeak: isPeak,
-                                isToday: isToday,
-                              );
-                            }),
-                          ),
-                        ],
-                      ),
-                    )
-                        .animate()
-                        .fadeIn(delay: 200.ms)
-                        .slideY(begin: 0.1, end: 0),
-
-                    const SizedBox(height: 20),
-
-                    // ===== CATEGORY BREAKDOWN (DINAMIS) =====
-                    ClayCard(
-                      padding: const EdgeInsets.all(18),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Ritual Categories',
-                            style: GoogleFonts.quicksand(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.onSurface,
+                                const Text('🌸',
+                                    style: TextStyle(fontSize: 14)),
+                              ],
                             ),
-                          ),
-                          const SizedBox(height: 16),
-                          if (categoryBreakdown.isEmpty)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 20),
-                              child: Center(
-                                child: Text(
-                                  'Complete a ritual to see category breakdown 🌱',
-                                  style: GoogleFonts.nunitoSans(
-                                    fontSize: 12,
-                                    color: AppColors.onSurfaceVariant,
-                                  ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF0EBF5),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                '${ritualBreakdown.length} Rituals',
+                                style: GoogleFonts.nunitoSans(
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w700,
+                                  color: const Color(0xFF5D4F7A),
                                 ),
                               ),
-                            )
-                          else
-                            ...categoryBreakdown.entries.map((entry) {
-                              final category = entry.key;
-                              final percent = entry.value;
-                              return Padding(
-                                padding: const EdgeInsets.only(bottom: 12),
-                                child: _CategoryProgressRow(
-                                  category: category,
-                                  emoji: _categoryEmoji(category),
-                                  percent: percent,
-                                  color: _categoryColor(category),
-                                ),
-                              );
-                            }).toList(),
-                        ],
-                      ),
-                    )
-                        .animate()
-                        .fadeIn(delay: 250.ms)
-                        .slideY(begin: 0.1, end: 0),
-
-                    const SizedBox(height: 20),
-
-                    // ===== BADGES EARNED =====
-                    ClayCard(
-                      padding: const EdgeInsets.all(18),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Earned Sanctuary Charms',
-                            style: GoogleFonts.quicksand(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.onSurface,
                             ),
-                          ),
-                          const SizedBox(height: 14),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceAround,
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        // 🔥 SEMUA ritual tampil (tidak ada .take(4))
+                        if (ritualBreakdown.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            child: Center(
+                              child: Text(
+                                'Belum ada ritual yang tercatat 🌱',
+                                style: GoogleFonts.nunitoSans(
+                                  fontSize: 11,
+                                  color: const Color(0xFF7A7186),
+                                ),
+                              ),
+                            ),
+                          )
+                        else
+                          ...ritualBreakdown.map((data) => _buildProgressBar(
+                                data['name'] ?? 'Ritual',
+                                data['emoji'] ?? '🌸',
+                                (data['percent'] as num?)?.toDouble() ?? 0.0,
+                                (data['color'] as Color?) ??
+                                    const Color(0xFF9D88CA),
+                              )),
+                      ],
+                    ),
+                  ).animate().fadeIn(delay: 500.ms),
+
+                  const SizedBox(height: 16),
+
+                  // --- DAILY SOFT WHISPER ---
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF0E5),
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('💌', style: TextStyle(fontSize: 24)),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _CharmBadge(
-                                emoji: '🌸',
-                                name: 'First Bloom',
-                                level: 'Level 1',
-                                isUnlocked: bloomsEarned > 0,
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    'DAILY SOFT WHISPER',
+                                    style: GoogleFonts.nunitoSans(
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 1.0,
+                                      color: const Color(0xFFD98B5B),
+                                    ),
+                                  ),
+                                  const Icon(Icons.chevron_left,
+                                      size: 14, color: Color(0xFFD98B5B)),
+                                ],
                               ),
-                              _CharmBadge(
-                                emoji: '💧',
-                                name: 'Hydration Hero',
-                                level: 'Level 2',
-                                isUnlocked: provider.hydrationGlasses >=
-                                    provider.hydrationGoal,
-                              ),
-                              _CharmBadge(
-                                emoji: '🧘',
-                                name: 'Zen Seeker',
-                                level: 'Level 1',
-                                isUnlocked: mindfulnessMinutes >= 5,
-                              ),
-                              _CharmBadge(
-                                emoji: '✨',
-                                name: 'Consistency',
-                                level: 'Level 3',
-                                isUnlocked: consistencyPercent >= 80,
+                              const SizedBox(height: 6),
+                              Text(
+                                '"Consistency isn\'t perfection — it\'s returning to yourself with love."',
+                                style: GoogleFonts.nunitoSans(
+                                  fontSize: 13,
+                                  fontStyle: FontStyle.italic,
+                                  fontWeight: FontWeight.w600,
+                                  color: const Color(0xFF2D243B),
+                                  height: 1.4,
+                                ),
                               ),
                             ],
                           ),
-                        ],
-                      ),
-                    )
-                        .animate()
-                        .fadeIn(delay: 300.ms)
-                        .slideY(begin: 0.1, end: 0),
+                        ),
+                      ],
+                    ),
+                  ).animate().fadeIn(delay: 600.ms),
 
-                    const SizedBox(height: 24),
+                  const SizedBox(height: 40),
+                ],
+              ),
+            ),
+            const BottomNavBar(currentIndex: 2),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // Widget helper untuk Dropdown Item
+  PopupMenuItem<String> _buildMenuItem(String value, String current) {
+    return PopupMenuItem(
+      value: value,
+      child: Text(
+        value,
+        style: GoogleFonts.nunitoSans(
+          fontSize: 13,
+          fontWeight: value == current ? FontWeight.w700 : FontWeight.w500,
+          color: value == current
+              ? const Color(0xFF9D88CA)
+              : const Color(0xFF2D243B),
+        ),
+      ),
+    );
+  }
+
+  // Widget bantuan untuk Kartu Statistik Atas
+  Widget _buildStatCard({
+    required String icon,
+    required Color iconBgColor,
+    required String value,
+    required Color valueColor,
+    required String label,
+    required String subLabel,
+    required String subLabelIcon,
+    String? badgeText,
+    Color? badgeBgColor,
+    Color? badgeTextColor,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF9D88CA).withOpacity(0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration:
+                    BoxDecoration(color: iconBgColor, shape: BoxShape.circle),
+                child: Center(
+                    child: Text(icon, style: const TextStyle(fontSize: 16))),
+              ),
+              if (badgeText != null)
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: badgeBgColor,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    badgeText,
+                    style: GoogleFonts.nunitoSans(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: badgeTextColor,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Text(
+            value,
+            style: GoogleFonts.quicksand(
+                fontSize: 28, fontWeight: FontWeight.w700, color: valueColor),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: GoogleFonts.nunitoSans(
+              fontSize: 9,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.5,
+              color: const Color(0xFF5D4F7A),
+            ),
+          ),
+          Row(
+            children: [
+              Text(subLabelIcon, style: const TextStyle(fontSize: 9)),
+              const SizedBox(width: 2),
+              Text(
+                subLabel,
+                style: GoogleFonts.nunitoSans(
+                    fontSize: 9, color: const Color(0xFFA093B8)),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Widget bantuan untuk Progress Bar
+  Widget _buildProgressBar(
+      String name, String emoji, double progress, Color color) {
+    // Pastikan progress antara 0.0 - 1.0
+    final safeProgress = progress.clamp(0.0, 1.0);
+    final percentText = (safeProgress * 100).toInt();
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Row(
+                  children: [
+                    Text(emoji, style: const TextStyle(fontSize: 12)),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.nunitoSans(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF2D243B),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
-
-              const BottomNavBar(currentIndex: 2),
+              Text(
+                '$percentText%',
+                style: GoogleFonts.quicksand(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: color,
+                ),
+              ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  String _categoryEmoji(String category) {
-    switch (category) {
-      case 'Mindfulness':
-        return '🌬️';
-      case 'Wellness':
-        return '💧';
-      case 'Morning':
-        return '☀️';
-      case 'Self-Care':
-        return '✨';
-      case 'Movement':
-        return '🧘';
-      case 'Custom':
-        return '🌸';
-      default:
-        return '🌿';
-    }
-  }
-
-  Color _categoryColor(String category) {
-    switch (category) {
-      case 'Mindfulness':
-        return AppColors.primary;
-      case 'Wellness':
-        return AppColors.tertiary;
-      case 'Morning':
-        return AppColors.secondary;
-      case 'Self-Care':
-        return const Color(0xFFFF9E71);
-      case 'Movement':
-        return const Color(0xFF246A55);
-      default:
-        return const Color(0xFF675492);
-    }
-  }
-}
-
-// ===== WIDGETS =====
-
-class _MetricCard extends StatelessWidget {
-  final String emoji;
-  final String value;
-  final String label;
-  final Color color;
-
-  const _MetricCard({
-    required this.emoji,
-    required this.value,
-    required this.label,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF9D88CA).withOpacity(0.14),
-            offset: const Offset(0, 4),
-            blurRadius: 10,
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: color,
-              shape: BoxShape.circle,
-            ),
-            child: Center(
-              child: Text(emoji, style: const TextStyle(fontSize: 22)),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  value,
-                  style: GoogleFonts.quicksand(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.onSurface,
-                  ),
-                ),
-                Text(
-                  label,
-                  style: GoogleFonts.nunitoSans(
-                    fontSize: 11,
-                    color: AppColors.onSurfaceVariant,
-                  ),
-                ),
-              ],
+          const SizedBox(height: 4),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+              value: safeProgress,
+              backgroundColor: const Color(0xFFF0EBF5),
+              valueColor: AlwaysStoppedAnimation<Color>(color),
+              minHeight: 6,
             ),
           ),
         ],
       ),
-    );
-  }
-}
-
-class _ChartBar extends StatelessWidget {
-  final String day;
-  final double value;
-  final int completedCount;
-  final bool isPeak;
-  final bool isToday;
-
-  const _ChartBar({
-    required this.day,
-    required this.value,
-    required this.completedCount,
-    this.isPeak = false,
-    this.isToday = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    const double maxHeight = 100;
-    // ↓↓↓ GANTI BARIS INI ↓↓↓
-    final double barHeight =
-        value == 0 ? 4.0 : (maxHeight * value).clamp(4.0, maxHeight);
-    // ↑↑↑ SAMPAI SINI ↑↑↑
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          '$completedCount',
-          style: GoogleFonts.quicksand(
-            fontSize: 10,
-            fontWeight: FontWeight.w700,
-            color: isPeak ? AppColors.secondary : AppColors.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: 4),
-        AnimatedContainer(
-          duration: const Duration(milliseconds: 600),
-          curve: Curves.easeOutCubic,
-          width: 24,
-          height: barHeight.clamp(4, maxHeight),
-          decoration: BoxDecoration(
-            color: isPeak
-                ? AppColors.secondaryContainer
-                : isToday
-                    ? AppColors.primary
-                    : AppColors.primaryFixed,
-            borderRadius: BorderRadius.circular(12),
-            border: isPeak
-                ? Border.all(color: AppColors.secondary, width: 1.5)
-                : null,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          day,
-          style: GoogleFonts.nunitoSans(
-            fontSize: 11,
-            fontWeight: isToday ? FontWeight.w800 : FontWeight.w600,
-            color: isToday ? AppColors.primary : AppColors.onSurfaceVariant,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _CategoryProgressRow extends StatelessWidget {
-  final String category;
-  final String emoji;
-  final double percent;
-  final Color color;
-
-  const _CategoryProgressRow({
-    required this.category,
-    required this.emoji,
-    required this.percent,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              children: [
-                Text(emoji, style: const TextStyle(fontSize: 14)),
-                const SizedBox(width: 6),
-                Text(
-                  category,
-                  style: GoogleFonts.quicksand(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.onSurface,
-                  ),
-                ),
-              ],
-            ),
-            Text(
-              '${(percent * 100).toInt()}%',
-              style: GoogleFonts.nunitoSans(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: color,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: percent),
-            duration: const Duration(milliseconds: 800),
-            curve: Curves.easeOutCubic,
-            builder: (context, value, _) {
-              return LinearProgressIndicator(
-                value: value,
-                backgroundColor: AppColors.surfaceContainerHigh,
-                valueColor: AlwaysStoppedAnimation<Color>(color),
-                minHeight: 8,
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _CharmBadge extends StatelessWidget {
-  final String emoji;
-  final String name;
-  final String level;
-  final bool isUnlocked;
-
-  const _CharmBadge({
-    required this.emoji,
-    required this.name,
-    required this.level,
-    this.isUnlocked = true,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        // Animasi / Container Badge
-        AnimatedContainer(
-          duration: const Duration(milliseconds: 400),
-          width: 56, // Sedikit lebih besar
-          height: 56,
-          decoration: BoxDecoration(
-            // Jika menyala: Putih bersih. Jika mati: Abu-abu pudar.
-            color: isUnlocked ? Colors.white : AppColors.surfaceContainerHigh,
-            shape: BoxShape.circle,
-            border: Border.all(
-              // Border lebih tebal dan berwarna sesuai status
-              color: isUnlocked
-                  ? AppColors.primary
-                  : AppColors.outlineVariant.withOpacity(0.5),
-              width: isUnlocked ? 2.5 : 1.5,
-            ),
-            boxShadow: isUnlocked
-                ? [
-                    // Glow effect warna ungu di belakang badge
-                    BoxShadow(
-                      color: AppColors.primary.withOpacity(0.3),
-                      offset: const Offset(0, 4),
-                      blurRadius: 12,
-                      spreadRadius: 2,
-                    ),
-                    // Highlight putih di dalam
-                    BoxShadow(
-                      color: Colors.white.withOpacity(0.8),
-                      offset: const Offset(-2, -2),
-                      blurRadius: 4,
-                    ),
-                  ]
-                : null,
-          ),
-          child: Center(
-            child: Text(
-              emoji,
-              style: TextStyle(
-                fontSize: 26,
-                // Jika mati, emoji terlihat pudar (grayscale/opacity)
-                color: isUnlocked ? null : Colors.black.withOpacity(0.2),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
-        // Nama Badge
-        Text(
-          name,
-          textAlign: TextAlign.center,
-          style: GoogleFonts.quicksand(
-            fontSize: 11,
-            fontWeight: isUnlocked ? FontWeight.w700 : FontWeight.w600,
-            color: isUnlocked ? AppColors.onSurface : AppColors.outline,
-          ),
-        ),
-        // Level / Status
-        Text(
-          isUnlocked ? level : 'Locked',
-          style: GoogleFonts.nunitoSans(
-            fontSize: 10,
-            fontWeight: FontWeight.w600,
-            color: isUnlocked ? AppColors.primary : AppColors.outline,
-          ),
-        ),
-      ],
     );
   }
 }

@@ -346,6 +346,12 @@ class BloomProvider extends ChangeNotifier {
   List<Ritual> get activeRituals => _rituals
       .where((r) => _selectedRitualIds.contains(r.id) && !r.isArchived)
       .toList();
+  // Di dalam class BloomProvider
+  List<Ritual> get allRituals => _rituals.where((r) => !r.isArchived).toList();
+
+  // Optional: getter untuk ritual yang sudah selesai hari ini
+  List<Ritual> get completedRituals =>
+      _rituals.where((r) => r.isCompleted && !r.isArchived).toList();
   int get streakDays => _streakDays;
   String get userName => _userName;
   Set<String> get selectedRitualIds => _selectedRitualIds;
@@ -976,6 +982,84 @@ class BloomProvider extends ChangeNotifier {
   void dispose() {
     _audioPlayer.dispose();
     super.dispose();
+  }
+
+  // ===== GETTER UNTUK STATISTIK DINAMIS =====
+
+  // 1. Filter Tanggal (This Month, This Week, dll)
+  DateTime _startDate =
+      DateTime.now().subtract(const Duration(days: 30)); // Default: This Month
+  DateTime get startDate => _startDate;
+  String _filterLabel = 'This Month';
+  String get filterLabel => _filterLabel;
+
+  void setDateFilter(DateTime start, String label) {
+    _startDate = start;
+    _filterLabel = label;
+    notifyListeners();
+  }
+
+  // 2. Data Grafik Last 7 Days (Mengambil dari _dailyHistory)
+  List<int> get last7DaysCompleted {
+    final today = _dateOnly(DateTime.now());
+    return List.generate(7, (index) {
+      final date = today.subtract(Duration(days: 6 - index));
+      final history = _dailyHistory[date] ?? {};
+      return history.values.where((isDone) => isDone).length;
+    });
+  }
+
+  // 3. Data Grafik Last 4 Weeks (Mengambil dari _dailyHistory)
+  List<int> get last4WeeksCompleted {
+    final today = _dateOnly(DateTime.now());
+    return List.generate(4, (weekIndex) {
+      int total = 0;
+      // Hitung 7 hari ke belakang untuk setiap minggu
+      for (int day = 0; day < 7; day++) {
+        final date = today.subtract(Duration(days: (3 - weekIndex) * 7 + day));
+        final history = _dailyHistory[date] ?? {};
+        total += history.values.where((isDone) => isDone).length;
+      }
+      return total;
+    });
+  }
+
+  // 4. Data Petals Bloomed (Persentase per Ritual berdasarkan filter tanggal)
+  List<Map<String, dynamic>> get ritualBreakdown {
+    final active = activeRituals;
+    final totalDays = DateTime.now().difference(_startDate).inDays + 1;
+
+    return active.map((ritual) {
+      int completedCount = 0;
+      for (int i = 0; i < totalDays; i++) {
+        final date = _dateOnly(_startDate.add(Duration(days: i)));
+        if (_dailyHistory[date]?[ritual.id] == true) {
+          completedCount++;
+        }
+      }
+      final percent =
+          totalDays > 0 ? (completedCount / totalDays).clamp(0.0, 1.0) : 0.0;
+      return {
+        'name': ritual.name,
+        'emoji': ritual.emoji,
+        'color': ritual.color,
+        'percent': percent,
+      };
+    }).toList()
+      ..sort(
+          (a, b) => (b['percent'] as double).compareTo(a['percent'] as double));
+  }
+
+  // 5. Total Ritual Selesai sesuai Filter
+  int get filteredCompletedCount {
+    int total = 0;
+    final days = DateTime.now().difference(_startDate).inDays + 1;
+    for (int i = 0; i < days; i++) {
+      final date = _dateOnly(_startDate.add(Duration(days: i)));
+      final history = _dailyHistory[date] ?? {};
+      total += history.values.where((isDone) => isDone).length;
+    }
+    return total;
   }
 }
 
