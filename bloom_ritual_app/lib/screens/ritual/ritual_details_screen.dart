@@ -30,6 +30,24 @@ class _RitualDetailsScreenState extends State<RitualDetailsScreen> {
     {'icon': 'self_improvement', 'label': 'Self Improvement'},
   ];
 
+  // 🔥 State untuk soundscape yang dipilih
+  String _selectedSoundscape = 'Soft Harp 🎶';
+
+  final List<Map<String, String>> _soundscapes = [
+    {'emoji': '🎶', 'name': 'Soft Harp 🎶', 'file': 'audio/soft_harp.mp3'},
+    {
+      'emoji': '🌧️',
+      'name': 'Forest Rain 🌧️',
+      'file': 'audio/forest_rain.mp3'
+    },
+    {
+      'emoji': '🔮',
+      'name': 'Crystal Bowls 🔮',
+      'file': 'audio/crystal_bowls.mp3'
+    },
+    {'emoji': '🌿', 'name': 'Silent Calm 🌿', 'file': 'audio/silent_calm.mp3'},
+  ];
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<BloomProvider>();
@@ -80,7 +98,6 @@ class _RitualDetailsScreenState extends State<RitualDetailsScreen> {
     final counterEmoji = ritual.counterEmoji ?? '✨';
     final counterUnit = ritual.counterUnit ?? 'step';
 
-    // ✅ Semua data diambil langsung dari provider di dalam build()
     final cadence = provider.getCadence(ritual.id);
     final targetCount = provider.getTargetCount(ritual.id);
     final completedCount = provider.getCompletedCount(ritual.id);
@@ -307,8 +324,89 @@ class _RitualDetailsScreenState extends State<RitualDetailsScreen> {
                           .fadeIn(duration: 400.ms)
                           .slideY(begin: 0.1, end: 0),
 
-                      // ===== NOTES CARD =====
+                      // 🔥 JARAK DIPERBESAR (sebelumnya tidak ada jarak)
+                      const SizedBox(height: 24),
+
+                      // ===== NOTES CARD (RITUAL REFLECTIONS) =====
                       _buildNotesCard(context, provider, ritual),
+
+                      // 🔥 JARAK DIPERBESAR
+                      const SizedBox(height: 24),
+
+                      // ===== SOUNDSCAPE SELECTOR (DIPINDAH KE ATAS START BUTTON) =====
+                      ClayCard(
+                        padding: const EdgeInsets.all(20),
+                        color: Colors.white.withOpacity(0.92),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const Icon(Icons.music_note,
+                                    size: 16, color: AppColors.primary),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'Ambient Sanctuary Soundscape',
+                                  style: GoogleFonts.quicksand(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.onSurface,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            SizedBox(
+                              height: 40,
+                              child: ListView.builder(
+                                scrollDirection: Axis.horizontal,
+                                itemCount: _soundscapes.length,
+                                itemBuilder: (context, index) {
+                                  final s = _soundscapes[index];
+                                  final isSel =
+                                      s['name'] == _selectedSoundscape;
+                                  return GestureDetector(
+                                    onTap: () {
+                                      setState(() {
+                                        _selectedSoundscape = s['name']!;
+                                      });
+                                    },
+                                    child: Container(
+                                      margin: const EdgeInsets.only(right: 8),
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 12, vertical: 8),
+                                      decoration: BoxDecoration(
+                                        color: isSel
+                                            ? AppColors.secondaryFixed
+                                            : Colors.white,
+                                        borderRadius: BorderRadius.circular(20),
+                                        border: isSel
+                                            ? Border.all(
+                                                color: AppColors.secondary,
+                                                width: 1.5)
+                                            : null,
+                                      ),
+                                      child: Text(
+                                        s['name']!,
+                                        style: GoogleFonts.nunitoSans(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          color: isSel
+                                              ? AppColors.secondary
+                                              : AppColors.onSurface,
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                          .animate()
+                          .fadeIn(delay: 50.ms)
+                          .slideY(begin: 0.1, end: 0),
 
                       const SizedBox(height: 20),
 
@@ -772,7 +870,16 @@ class _RitualDetailsScreenState extends State<RitualDetailsScreen> {
                           height: 56,
                           child: ElevatedButton.icon(
                             onPressed: () {
-                              context.push('/ritual-session/${ritual.id}');
+                              // 🔥 Kirim soundscape yang dipilih ke session screen
+                              final soundscapeFile = _soundscapes.firstWhere(
+                                (s) => s['name'] == _selectedSoundscape,
+                                orElse: () => _soundscapes.first,
+                              )['file']!;
+
+                              context.push(
+                                '/ritual-session/${ritual.id}',
+                                extra: soundscapeFile,
+                              );
                             },
                             icon: const Icon(Icons.play_circle_fill_rounded,
                                 size: 24),
@@ -1144,7 +1251,7 @@ class _RitualDetailsScreenState extends State<RitualDetailsScreen> {
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: notes.length > 5 ? 5 : notes.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 6),
+                separatorBuilder: (_, __) => const SizedBox(height: 8),
                 itemBuilder: (context, idx) {
                   return Container(
                     padding: const EdgeInsets.symmetric(

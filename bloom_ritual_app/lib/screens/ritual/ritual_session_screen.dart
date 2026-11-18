@@ -10,14 +10,6 @@ import '../../widgets/confetti_overlay.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/services.dart';
 
-/// Halaman sesi latihan ritual yang dinamis.
-/// Nama file: ritual_session_screen.dart
-/// Class: RitualSessionScreen
-///
-/// Menampilkan sesi imersif untuk ritual apa pun (Mindfulness,
-/// Movement, Wellness, Self-Care, dll). Konten (judul, warna orb,
-/// teks napas, durasi timer, affirmation) menyesuaikan dengan
-/// ritual yang sedang dibuka.
 class RitualSessionScreen extends StatefulWidget {
   final String ritualId;
 
@@ -39,7 +31,7 @@ class _RitualSessionScreenState extends State<RitualSessionScreen>
   String _activeSoundscape = 'Soft Harp 🎶';
   AudioPlayer _audioPlayer = AudioPlayer();
 
-  // ✅ FIX: guard agar _complete() tidak jalan 2x
+  // ✅ guard agar _complete() tidak jalan 2x
   bool _isCompleted = false;
 
   final GlobalKey<ConfettiOverlayState> _confettiKey =
@@ -63,6 +55,25 @@ class _RitualSessionScreenState extends State<RitualSessionScreen>
   @override
   void initState() {
     super.initState();
+
+    // 🔥 Ambil soundscape dari route extra (jika ada)
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final extra = GoRouterState.of(context).extra as String?;
+      if (extra != null && extra.isNotEmpty) {
+        // Cari nama soundscape berdasarkan file
+        final found = _soundscapes.firstWhere(
+          (s) => s['file'] == extra,
+          orElse: () => _soundscapes.first,
+        );
+        setState(() {
+          _activeSoundscape = found['name']!;
+        });
+        _playSoundscape(extra);
+      } else {
+        // Default: putar Soft Harp
+        _playSoundscape('audio/soft_harp.mp3');
+      }
+    });
 
     // Ambil data ritual dari provider
     final provider = context.read<BloomProvider>();
@@ -145,8 +156,8 @@ class _RitualSessionScreenState extends State<RitualSessionScreen>
   }
 
   Future<void> _playSoundscape(String filePath) async {
-    await _audioPlayer.stop(); // Hentikan audio sebelumnya
-    await _audioPlayer.setReleaseMode(ReleaseMode.loop); // Agar audio berulang
+    await _audioPlayer.stop();
+    await _audioPlayer.setReleaseMode(ReleaseMode.loop);
     await _audioPlayer.play(AssetSource(filePath));
   }
 
@@ -162,19 +173,21 @@ class _RitualSessionScreenState extends State<RitualSessionScreen>
     });
   }
 
+  // 🔥 FIX: Pause/Resume audio juga
   void _togglePlayPause() {
     setState(() {
       _isRunning = !_isRunning;
       if (_isRunning) {
         _orbController.repeat(reverse: true);
+        _audioPlayer.resume(); // Lanjutkan lagu
       } else {
         _orbController.stop();
+        _audioPlayer.pause(); // Jeda lagu
       }
     });
   }
 
   void _complete() {
-    // ✅ FIX: guard
     if (_isCompleted) return;
     _isCompleted = true;
 
@@ -246,7 +259,7 @@ class _RitualSessionScreenState extends State<RitualSessionScreen>
 
   @override
   void dispose() {
-    _audioPlayer.dispose(); // Hapus player
+    _audioPlayer.dispose();
     _timer?.cancel();
     _orbController.dispose();
     super.dispose();
@@ -615,8 +628,7 @@ class _RitualSessionScreenState extends State<RitualSessionScreen>
                             return GestureDetector(
                               onTap: () {
                                 setState(() => _activeSoundscape = s['name']!);
-                                _playSoundscape(
-                                    s['file']!); // Panggil fungsi putar audio
+                                _playSoundscape(s['file']!);
                               },
                               child: Container(
                                 margin: const EdgeInsets.only(right: 8),
