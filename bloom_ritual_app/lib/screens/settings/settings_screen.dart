@@ -17,15 +17,35 @@ class SettingsScreen extends StatelessWidget {
     return Scaffold(
       body: Stack(
         children: [
+          // 🔽 1. BACKGROUND GAMBAR
           Positioned.fill(
             child: Image.asset(
-              'assets/images/sanctuary_bg.png',
+              'assets/images/bg_image.png',
               fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) =>
+                  Container(color: AppColors.background),
             ),
           ),
+
+          // 🔽 2. OVERLAY GRADIENT (lebih halus & konsisten)
           Positioned.fill(
-            child: Container(color: AppColors.background.withOpacity(0.55)),
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    AppColors.background.withOpacity(0.72),
+                    AppColors.background.withOpacity(0.42),
+                    AppColors.background.withOpacity(0.78),
+                  ],
+                  stops: const [0.0, 0.5, 1.0],
+                ),
+              ),
+            ),
           ),
+
+          // 🔽 3. KONTEN
           SafeArea(
             bottom: false,
             child: Column(
@@ -244,7 +264,6 @@ class SettingsScreen extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 12),
-                          // ✅ Haptics Toggle yang benar (tetap di halaman)
                           Expanded(
                             child: ClayCard(
                               padding: const EdgeInsets.all(16),
@@ -260,7 +279,6 @@ class SettingsScreen extends StatelessWidget {
                                       Switch(
                                         value: provider.hapticsEnabled,
                                         onChanged: (v) {
-                                          // ✅ Hanya toggle, TIDAK navigasi apapun
                                           provider.toggleHaptics(v);
                                         },
                                         activeColor: AppColors.secondary,

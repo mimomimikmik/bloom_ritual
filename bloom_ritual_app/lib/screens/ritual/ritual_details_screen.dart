@@ -109,7 +109,7 @@ class _RitualDetailsScreenState extends State<RitualDetailsScreen> {
         children: [
           Positioned.fill(
             child: Image.asset(
-              'assets/images/sanctuary_bg.png',
+              'assets/images/bg_image.png',
               fit: BoxFit.cover,
               errorBuilder: (context, error, stackTrace) =>
                   Container(color: AppColors.background),

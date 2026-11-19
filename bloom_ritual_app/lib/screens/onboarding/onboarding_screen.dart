@@ -19,7 +19,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       'tag': 'Gentle Beginnings',
       'tagIcon': Icons.eco,
       'title': 'Welcome, Gorgeous.',
-      'subtitle': 'Your daily 5-minute me-time sanctuary. Soft, slow, and truly yours.',
+      'subtitle':
+          'Your daily 5-minute me-time sanctuary. Soft, slow, and truly yours.',
       'badge1': '✨',
       'badge2': '🌸',
       'imageAsset': 'assets/images/hero_blossom.png',
@@ -28,7 +29,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       'tag': 'Guilt-Free Slowness',
       'tagIcon': Icons.spa,
       'title': 'Not a task. Pure me-time.',
-      'subtitle': 'Take five mindful minutes for yourself — not for your checklist, not for anyone else.',
+      'subtitle':
+          'Take five mindful minutes for yourself — not for your checklist, not for anyone else.',
       'badge1': '☕',
       'badge2': '💖',
       'imageAsset': 'assets/images/hero_matcha.png',
@@ -37,7 +39,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       'tag': 'Tomorrow Morning',
       'tagIcon': Icons.wb_sunny,
       'title': 'Bloom one petal at a time.',
-      'subtitle': 'Pick the soft rituals you need most, wake up gently, and watch yourself glow.',
+      'subtitle':
+          'Pick the soft rituals you need most, wake up gently, and watch yourself glow.',
       'badge1': '🌱',
       'badge2': '✨',
       'imageAsset': 'assets/images/hero_terrarium.png',
@@ -69,7 +72,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           // Panoramic Dreamscape Background
           Positioned.fill(
             child: Image.asset(
-              'assets/images/sanctuary_bg.png',
+              'assets/images/bg_image.png',
               fit: BoxFit.cover,
             ),
           ),
@@ -85,7 +88,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               children: [
                 // Top Progress Stepper Pills
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
                   child: Row(
                     children: List.generate(3, (index) {
                       final isActive = index == _currentPage;
@@ -97,7 +101,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           decoration: BoxDecoration(
                             color: isActive
                                 ? AppColors.secondaryContainer
-                                : AppColors.surfaceContainerHighest.withOpacity(0.85),
+                                : AppColors.surfaceContainerHighest
+                                    .withOpacity(0.85),
                             borderRadius: BorderRadius.circular(10),
                             boxShadow: [
                               BoxShadow(
@@ -124,7 +129,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       return SingleChildScrollView(
                         physics: const BouncingScrollPhysics(),
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 24, vertical: 8),
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
@@ -140,21 +146,25 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                       width: 250,
                                       height: 250,
                                       decoration: BoxDecoration(
-                                        color: AppColors.surfaceContainerLow.withOpacity(0.85),
+                                        color: AppColors.surfaceContainerLow
+                                            .withOpacity(0.85),
                                         borderRadius: BorderRadius.circular(44),
                                         boxShadow: [
                                           BoxShadow(
-                                            color: Colors.white.withOpacity(0.95),
+                                            color:
+                                                Colors.white.withOpacity(0.95),
                                             offset: const Offset(2, 2),
                                             blurRadius: 6,
                                           ),
                                           BoxShadow(
-                                            color: const Color(0xFF9D88CA).withOpacity(0.22),
+                                            color: const Color(0xFF9D88CA)
+                                                .withOpacity(0.22),
                                             offset: const Offset(-3, -3),
                                             blurRadius: 6,
                                           ),
                                           BoxShadow(
-                                            color: const Color(0xFF675492).withOpacity(0.22),
+                                            color: const Color(0xFF675492)
+                                                .withOpacity(0.22),
                                             offset: const Offset(0, 14),
                                             blurRadius: 28,
                                             spreadRadius: -2,
@@ -182,12 +192,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                           shape: BoxShape.circle,
                                           boxShadow: [
                                             BoxShadow(
-                                              color: Colors.white.withOpacity(0.9),
+                                              color:
+                                                  Colors.white.withOpacity(0.9),
                                               offset: const Offset(1, 1),
                                               blurRadius: 3,
                                             ),
                                             BoxShadow(
-                                              color: AppColors.secondary.withOpacity(0.2),
+                                              color: AppColors.secondary
+                                                  .withOpacity(0.2),
                                               offset: const Offset(0, 3),
                                               blurRadius: 6,
                                             ),
@@ -196,7 +208,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                         child: Center(
                                           child: Text(
                                             slide['badge1'],
-                                            style: const TextStyle(fontSize: 18),
+                                            style:
+                                                const TextStyle(fontSize: 18),
                                           ),
                                         ),
                                       ),
@@ -210,11 +223,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                         width: 38,
                                         height: 38,
                                         decoration: BoxDecoration(
-                                          color: AppColors.tertiaryContainer.withOpacity(0.3),
+                                          color: AppColors.tertiaryContainer
+                                              .withOpacity(0.3),
                                           shape: BoxShape.circle,
                                           boxShadow: [
                                             BoxShadow(
-                                              color: Colors.white.withOpacity(0.9),
+                                              color:
+                                                  Colors.white.withOpacity(0.9),
                                               offset: const Offset(1, 1),
                                               blurRadius: 3,
                                             ),
@@ -223,7 +238,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                         child: Center(
                                           child: Text(
                                             slide['badge2'],
-                                            style: const TextStyle(fontSize: 16),
+                                            style:
+                                                const TextStyle(fontSize: 16),
                                           ),
                                         ),
                                       ),
@@ -236,9 +252,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
                               // Tag Chip
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 14, vertical: 6),
                                 decoration: BoxDecoration(
-                                  color: AppColors.surfaceContainerHigh.withOpacity(0.9),
+                                  color: AppColors.surfaceContainerHigh
+                                      .withOpacity(0.9),
                                   borderRadius: BorderRadius.circular(20),
                                   boxShadow: [
                                     BoxShadow(
@@ -251,7 +269,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(slide['tagIcon'] as IconData, size: 14, color: AppColors.primary),
+                                    Icon(slide['tagIcon'] as IconData,
+                                        size: 14, color: AppColors.primary),
                                     const SizedBox(width: 6),
                                     Text(
                                       slide['tag'],
@@ -283,7 +302,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
                               // Subtitle
                               Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 16),
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 16),
                                 child: Text(
                                   slide['subtitle'],
                                   textAlign: TextAlign.center,
@@ -304,7 +324,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
                 // Bottom Navigation Actions
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
                   child: Column(
                     children: [
                       SizedBox(

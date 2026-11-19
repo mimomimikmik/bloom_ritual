@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'dart:math';
 import '../../services/preferences_service.dart';
 import '../../widgets/confetti_overlay.dart';
 
@@ -52,10 +51,35 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
       backgroundColor: const Color(0xFFFCFAFE),
       body: Stack(
         children: [
-          const Positioned.fill(
-            child: CustomPaint(painter: CheckeredStarPatternPainter()),
+          // 🔽 1. BACKGROUND GAMBAR
+          Positioned.fill(
+            child: Image.asset(
+              'assets/images/bg_image.png',
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) =>
+                  Container(color: const Color(0xFFFCFAFE)),
+            ),
           ),
 
+          // 🔽 2. OVERLAY GRADIENT
+          Positioned.fill(
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    const Color(0xFFFCFAFE).withOpacity(0.72),
+                    const Color(0xFFFCFAFE).withOpacity(0.42),
+                    const Color(0xFFFCFAFE).withOpacity(0.78),
+                  ],
+                  stops: const [0.0, 0.5, 1.0],
+                ),
+              ),
+            ),
+          ),
+
+          // 🔽 3. KONTEN
           SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -79,16 +103,28 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                                   onPressed: () => context.go('/pick-rituals'),
                                   color: const Color(0xFF6D5D8C),
                                   style: IconButton.styleFrom(
-                                    backgroundColor: const Color(0xFFF0EBF5),
+                                    backgroundColor:
+                                        Colors.white.withOpacity(0.92),
                                     padding: const EdgeInsets.all(10),
+                                    shadowColor: const Color(0xFF9D88CA)
+                                        .withOpacity(0.15),
+                                    elevation: 2,
                                   ),
                                 ),
                                 Container(
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 16, vertical: 6),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFF0EBF5),
+                                    color: Colors.white.withOpacity(0.92),
                                     borderRadius: BorderRadius.circular(20),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: const Color(0xFF9D88CA)
+                                            .withOpacity(0.15),
+                                        blurRadius: 6,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ],
                                   ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
@@ -205,17 +241,17 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 20, vertical: 16),
                               decoration: BoxDecoration(
-                                color: Colors.white,
+                                color: Colors.white.withOpacity(0.92),
                                 borderRadius: BorderRadius.circular(24),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: Colors.white.withOpacity(0.9),
+                                    color: Colors.white.withOpacity(0.6),
                                     offset: const Offset(0, -4),
                                     blurRadius: 8,
                                   ),
                                   BoxShadow(
                                     color: const Color(0xFF9D88CA)
-                                        .withOpacity(0.1),
+                                        .withOpacity(0.12),
                                     offset: const Offset(0, 6),
                                     blurRadius: 16,
                                   ),
@@ -271,8 +307,17 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                             child: Container(
                               padding: const EdgeInsets.all(16),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF0EBF5),
+                                color:
+                                    const Color(0xFFF0EBF5).withOpacity(0.88),
                                 borderRadius: BorderRadius.circular(24),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: const Color(0xFF9D88CA)
+                                        .withOpacity(0.08),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ],
                               ),
                               child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -335,7 +380,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                             ),
                           ),
 
-                          const Spacer(), // 👈 Ini sekarang aman karena dibungkus IntrinsicHeight
+                          const Spacer(),
 
                           // --- PILIHAN WAKTU ---
                           Row(
@@ -442,7 +487,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             ),
           ),
 
-          // --- OVERLAY CONFETTI (Animasi Ledakan Bunga) ---
+          // --- OVERLAY CONFETTI ---
           ConfettiOverlay(key: _confettiKey),
         ],
       ),
@@ -456,11 +501,11 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           width: 48,
           height: 48,
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: Colors.white.withOpacity(0.92),
             shape: BoxShape.circle,
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF9D88CA).withOpacity(0.08),
+                color: const Color(0xFF9D88CA).withOpacity(0.12),
                 offset: const Offset(0, 4),
                 blurRadius: 10,
               ),
@@ -481,56 +526,4 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
       ],
     );
   }
-}
-
-// --- CUSTOM PAINTER UNTUK BACKGROUND ---
-class CheckeredStarPatternPainter extends CustomPainter {
-  const CheckeredStarPatternPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final boxPaint = Paint()..style = PaintingStyle.fill;
-    const double boxSize = 30.0;
-    const double gap = 10.0;
-
-    for (double x = 0; x < size.width; x += boxSize + gap) {
-      for (double y = 0; y < size.height; y += boxSize + gap) {
-        if (((x / (boxSize + gap)).round() + (y / (boxSize + gap)).round()) %
-                2 ==
-            0) {
-          boxPaint.color = const Color(0xFFFFE5E5).withOpacity(0.3);
-        } else {
-          boxPaint.color = const Color(0xFFE5E5FF).withOpacity(0.3);
-        }
-
-        final rect = RRect.fromRectAndRadius(
-          Rect.fromLTWH(x, y, boxSize, boxSize),
-          const Radius.circular(6),
-        );
-        canvas.drawRRect(rect, boxPaint);
-      }
-    }
-
-    final random = Random(42);
-    final textStyle = TextStyle(
-      color: const Color(0xFF9D88CA).withOpacity(0.2),
-      fontSize: 14,
-    );
-
-    for (int i = 0; i < 30; i++) {
-      final dx = random.nextDouble() * size.width;
-      final dy = random.nextDouble() * size.height;
-
-      final textSpan = TextSpan(text: '✦', style: textStyle);
-      final textPainter = TextPainter(
-        text: textSpan,
-        textDirection: TextDirection.ltr,
-      );
-      textPainter.layout();
-      textPainter.paint(canvas, Offset(dx, dy));
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

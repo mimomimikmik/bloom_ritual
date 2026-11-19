@@ -1,10 +1,8 @@
-import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../providers/bloom_provider.dart';
-import '../../theme/app_colors.dart';
 
 class PickRitualsScreen extends StatelessWidget {
   const PickRitualsScreen({super.key});
@@ -12,15 +10,38 @@ class PickRitualsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor:
-          const Color(0xFFFCFAFE), // Putih dengan sedikit rona ungu
+      backgroundColor: const Color(0xFFFCFAFE),
       body: Stack(
         children: [
-          // Background pola simbol (Heart, Spade, Club, Diamond, Star)
-          const Positioned.fill(
-            child: CustomPaint(painter: SymbolPatternPainter()),
+          // 🔽 1. BACKGROUND GAMBAR
+          Positioned.fill(
+            child: Image.asset(
+              'assets/images/bg_image.png',
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) =>
+                  Container(color: const Color(0xFFFCFAFE)),
+            ),
           ),
 
+          // 🔽 2. OVERLAY GRADIENT
+          Positioned.fill(
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    const Color(0xFFFCFAFE).withOpacity(0.72),
+                    const Color(0xFFFCFAFE).withOpacity(0.42),
+                    const Color(0xFFFCFAFE).withOpacity(0.78),
+                  ],
+                  stops: const [0.0, 0.5, 1.0],
+                ),
+              ),
+            ),
+          ),
+
+          // 🔽 3. KONTEN
           SafeArea(
             child: Column(
               children: [
@@ -36,16 +57,26 @@ class PickRitualsScreen extends StatelessWidget {
                         onPressed: () => context.go('/'),
                         color: const Color(0xFF6D5D8C),
                         style: IconButton.styleFrom(
-                          backgroundColor: Colors.transparent,
+                          backgroundColor: Colors.white,
                           padding: const EdgeInsets.all(10),
+                          shadowColor:
+                              const Color(0xFF9D88CA).withOpacity(0.15),
+                          elevation: 2,
                         ),
                       ),
                       Container(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 16, vertical: 6),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF0EBF5),
+                          color: Colors.white.withOpacity(0.92),
                           borderRadius: BorderRadius.circular(20),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFF9D88CA).withOpacity(0.15),
+                              blurRadius: 6,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
                         ),
                         child: Text(
                           'Step 4 of 5',
@@ -81,7 +112,7 @@ class PickRitualsScreen extends StatelessWidget {
                         child: Container(
                           height: 5,
                           decoration: BoxDecoration(
-                            color: const Color(0xFF7E6BB5), // Ungu aktif
+                            color: const Color(0xFF7E6BB5),
                             borderRadius: BorderRadius.circular(10),
                           ),
                         ),
@@ -91,7 +122,7 @@ class PickRitualsScreen extends StatelessWidget {
                         child: Container(
                           height: 5,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFE5DFEE), // Ungu pudar
+                            color: const Color(0xFFE5DFEE),
                             borderRadius: BorderRadius.circular(10),
                           ),
                         ),
@@ -130,13 +161,21 @@ class PickRitualsScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 16),
 
-                        // Counter Pill (Warna Oranye/Peach)
+                        // Counter Pill
                         Container(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 16, vertical: 6),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFFF0E5), // Oranye pucat
+                            color: const Color(0xFFFFF0E5),
                             borderRadius: BorderRadius.circular(20),
+                            boxShadow: [
+                              BoxShadow(
+                                color:
+                                    const Color(0xFFD98B5B).withOpacity(0.12),
+                                blurRadius: 6,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -149,7 +188,7 @@ class PickRitualsScreen extends StatelessWidget {
                                 style: GoogleFonts.quicksand(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
-                                  color: const Color(0xFFD98B5B), // Teks oranye
+                                  color: const Color(0xFFD98B5B),
                                 ),
                               ),
                             ],
@@ -185,12 +224,20 @@ class PickRitualsScreen extends StatelessWidget {
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 20, vertical: 14),
                                 decoration: BoxDecoration(
-                                  color: Colors.white,
+                                  color: isSelected
+                                      ? Colors.white
+                                      : Colors.white.withOpacity(0.88),
                                   borderRadius: BorderRadius.circular(24),
-                                  // Shadow sangat halus
+                                  border: isSelected
+                                      ? Border.all(
+                                          color: const Color(0xFF7E6BB5)
+                                              .withOpacity(0.4),
+                                          width: 1.5,
+                                        )
+                                      : null,
                                   boxShadow: [
                                     BoxShadow(
-                                      color: Colors.black.withOpacity(0.025),
+                                      color: Colors.black.withOpacity(0.03),
                                       offset: const Offset(0, 6),
                                       blurRadius: 16,
                                     ),
@@ -202,7 +249,7 @@ class PickRitualsScreen extends StatelessWidget {
                                       width: 44,
                                       height: 44,
                                       decoration: BoxDecoration(
-                                        color: ritual.color.withOpacity(0.12),
+                                        color: ritual.color.withOpacity(0.15),
                                         shape: BoxShape.circle,
                                       ),
                                       child: Center(
@@ -293,7 +340,9 @@ class PickRitualsScreen extends StatelessWidget {
                             backgroundColor: const Color(0xFF7E6BB5),
                             foregroundColor: Colors.white,
                             disabledBackgroundColor: const Color(0xFFE5DFEE),
-                            elevation: 0,
+                            elevation: 4,
+                            shadowColor:
+                                const Color(0xFF7E6BB5).withOpacity(0.3),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(28),
                             ),
@@ -324,55 +373,4 @@ class PickRitualsScreen extends StatelessWidget {
       ),
     );
   }
-}
-
-// CustomPainter untuk menggambar pola Heart, Spade, Club, Diamond, Star
-class SymbolPatternPainter extends CustomPainter {
-  const SymbolPatternPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = const Color(0xFFE5DFEE)
-          .withOpacity(0.5) // Warna ungu pudar transparan
-      ..style = PaintingStyle.fill;
-
-    // Kita gunakan TextPainter untuk menggambar simbol unicode agar rapi
-    final symbols = ['♥', '♠', '♣', '♦', '✦'];
-    final textStyle = TextStyle(
-      color: const Color(0xFF9D88CA).withOpacity(0.15), // Warna ungu pastel
-      fontSize: 20,
-    );
-
-    final random =
-        Random(42); // Seed tetap agar pola tidak berubah-ubah saat di-scroll
-    const double spacing = 60.0; // Jarak antar simbol
-
-    for (double x = 0; x < size.width + spacing; x += spacing) {
-      for (double y = 0; y < size.height + spacing; y += spacing) {
-        // Acak posisi sedikit agar tidak terlihat seperti grid kaku
-        final dx = x + random.nextDouble() * 40 - 20;
-        final dy = y + random.nextDouble() * 40 - 20;
-
-        // Acak simbol yang akan digambar
-        final symbol = symbols[random.nextInt(symbols.length)];
-
-        final textSpan = TextSpan(
-          text: symbol,
-          style: textStyle,
-        );
-        final textPainter = TextPainter(
-          text: textSpan,
-          textDirection: TextDirection.ltr,
-        );
-        textPainter.layout();
-
-        // Gambar teks ke canvas
-        textPainter.paint(canvas, Offset(dx, dy));
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
