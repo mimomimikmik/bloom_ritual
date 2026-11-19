@@ -29,6 +29,9 @@ class BloomProvider extends ChangeNotifier {
   bool _notificationsEnabled = true;
   bool _chimesActive = false;
 
+  // 🔽 Flag persisten agar dialog "All Rituals Bloomed" cuma muncul sekali per hari
+  bool _hasShownFullBloomToday = false;
+
   String _selectedMood = '';
   String get selectedMood => _selectedMood;
 
@@ -66,6 +69,8 @@ class BloomProvider extends ChangeNotifier {
   static const String _keySelectedTheme = 'bloom_selected_theme';
   static const String _keySelectedFeel = 'bloom_selected_feel';
   static const String _keyHydrationGlasses = 'bloom_hydration_glasses';
+  static const String _keyHasShownFullBloomToday =
+      'bloom_has_shown_full_bloom_today';
 
   final Map<String, String> _ritualCadence = {};
   final Map<String, String> _ritualCharm = {};
@@ -80,7 +85,6 @@ class BloomProvider extends ChangeNotifier {
     }
     _weeklyCompleted = [3, 4, 5, 4, 5, 6, 0];
 
-    // 🔥 Tambahkan inisialisasi _startDate di sini
     _startDate = _dateOnly(DateTime.now().subtract(const Duration(days: 30)));
   }
 
@@ -260,6 +264,17 @@ class BloomProvider extends ChangeNotifier {
       _selectedFeel = prefs.getString(_keySelectedFeel) ?? 'Pill';
       _activeTab = prefs.getString(_keyActiveTab) ?? 'Active';
 
+      // 🔽 Load flag full bloom persisten (cek tanggal)
+      final lastShownDate =
+          prefs.getString('${_keyHasShownFullBloomToday}_date');
+      final todayStrForBloom = _dateOnly(DateTime.now()).toIso8601String();
+      if (lastShownDate == todayStrForBloom) {
+        _hasShownFullBloomToday =
+            prefs.getBool(_keyHasShownFullBloomToday) ?? false;
+      } else {
+        _hasShownFullBloomToday = false;
+      }
+
       for (var r in _rituals) {
         _ritualTargetCount.putIfAbsent(r.id, () => r.targetCount ?? 5);
         _ritualCadence.putIfAbsent(r.id, () => 'Everyday');
@@ -335,6 +350,11 @@ class BloomProvider extends ChangeNotifier {
 
       await prefs.setInt(_keyHydrationGlasses, _hydrationGlasses);
       await prefs.setString(_keyActiveTab, _activeTab);
+
+      // 🔽 Save flag full bloom persisten + tanggal
+      await prefs.setBool(_keyHasShownFullBloomToday, _hasShownFullBloomToday);
+      await prefs.setString('${_keyHasShownFullBloomToday}_date',
+          _dateOnly(DateTime.now()).toIso8601String());
     } catch (e) {
       debugPrint('Error save prefs: $e');
     }
@@ -363,6 +383,23 @@ class BloomProvider extends ChangeNotifier {
   int get completedCount => activeRituals.where((r) => r.isCompleted).length;
   int get totalCount => activeRituals.length;
   bool get isFullBloom => totalCount > 0 && completedCount == totalCount;
+
+  // 🔽 Getter + setter untuk flag full bloom persisten
+  bool get hasShownFullBloomToday => _hasShownFullBloomToday;
+
+  void markFullBloomDialogShown() {
+    if (_hasShownFullBloomToday) return;
+    _hasShownFullBloomToday = true;
+    _saveToPrefs();
+    notifyListeners();
+  }
+
+  void resetFullBloomDialogFlag() {
+    if (!_hasShownFullBloomToday) return;
+    _hasShownFullBloomToday = false;
+    _saveToPrefs();
+    notifyListeners();
+  }
 
   int get totalBloomsEarned => _totalBloomsEarned;
   List<int> get weeklyCompleted => List.unmodifiable(_weeklyCompleted);
@@ -483,6 +520,8 @@ class BloomProvider extends ChangeNotifier {
         _totalBloomsEarned += 5;
       } else {
         _totalBloomsEarned = (_totalBloomsEarned - 5).clamp(0, 99999);
+        // 🔽 Un-complete = full bloom batal, reset flag
+        _hasShownFullBloomToday = false;
       }
 
       if (_hapticsEnabled) HapticFeedback.selectionClick();
@@ -517,6 +556,8 @@ class BloomProvider extends ChangeNotifier {
       }
     }
     _weeklyCompleted[6] = 0;
+    // 🔽 Reset flag
+    _hasShownFullBloomToday = false;
     _saveToPrefs();
     notifyListeners();
   }
@@ -942,6 +983,8 @@ class BloomProvider extends ChangeNotifier {
           _totalBloomsEarned += 5;
         } else {
           _totalBloomsEarned = (_totalBloomsEarned - 5).clamp(0, 99999);
+          // 🔽 Reset flag saat turun dari complete
+          _hasShownFullBloomToday = false;
         }
         _weeklyCompleted[6] = completedCount;
         _recordHistory(ritualId, nowCompleted);
@@ -990,7 +1033,6 @@ class BloomProvider extends ChangeNotifier {
   String get filterLabel => _filterLabel;
 
   void setDateFilter(DateTime start, String label) {
-    // 🔥 Pastikan selalu date-only (tanpa jam)
     _startDate = _dateOnly(start);
     _filterLabel = label;
     notifyListeners();
@@ -1012,7 +1054,6 @@ class BloomProvider extends ChangeNotifier {
     return List.generate(4, (weekIndex) {
       int total = 0;
       for (int day = 0; day < 7; day++) {
-        // weekIndex 3 = minggu ini (termasuk hari ini)
         final daysAgo = (3 - weekIndex) * 7 + day;
         final date = today.subtract(Duration(days: daysAgo));
         final history = _dailyHistory[date] ?? {};
@@ -1022,16 +1063,13 @@ class BloomProvider extends ChangeNotifier {
     });
   }
 
-  // 🔥 PERBAIKAN UTAMA: Petals Bloomed (Persentase per Ritual)
+  // Petals Bloomed (Persentase per Ritual)
   List<Map<String, dynamic>> get ritualBreakdown {
     final today = _dateOnly(DateTime.now());
-    final active =
-        allRituals; // Gunakan semua ritual aktif (bukan hanya selected)
+    final active = allRituals;
 
-    // 1. Tentukan tanggal awal efektif
     DateTime effectiveStart;
     if (_filterLabel == 'All Time') {
-      // Cari tanggal paling awal di history
       if (_dailyHistory.isNotEmpty) {
         effectiveStart =
             _dailyHistory.keys.reduce((a, b) => a.isBefore(b) ? a : b);
@@ -1042,11 +1080,9 @@ class BloomProvider extends ChangeNotifier {
       effectiveStart = _startDate;
     }
 
-    // 2. Hitung total hari dalam rentang (minimal 1)
     int totalDays = today.difference(effectiveStart).inDays + 1;
     if (totalDays < 1) totalDays = 1;
 
-    // 3. Hitung persentase per ritual
     return active.map((ritual) {
       int completedDays = 0;
       for (int i = 0; i < totalDays; i++) {
@@ -1056,12 +1092,10 @@ class BloomProvider extends ChangeNotifier {
         }
       }
 
-      // 🔥 Fallback: jika hari ini completed tapi history belum tercatat
       final todayKey = _dateOnly(today);
       if (completedDays == 0 &&
           ritual.isCompleted &&
           _dailyHistory[todayKey]?[ritual.id] != true) {
-        // Anggap hari ini completed (minimal 1 hari)
         completedDays = 1;
       }
 

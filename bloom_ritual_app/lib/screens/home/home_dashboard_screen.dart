@@ -58,6 +58,27 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
     final progress = total > 0 ? completed / total : 0.0;
     final isFullBloom = provider.isFullBloom || _showConfettiBanner;
 
+    // 🔽 DETEKSI TRANSISI: trigger pop up + chime + confetti
+    // saat completed == total (baik manual centang / Celebrate / Full Bloom)
+    if (provider.isFullBloom && !provider.hasShownFullBloomToday) {
+      provider.markFullBloomDialogShown();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        setState(() => _showConfettiBanner = true);
+        _confettiKey.currentState?.trigger();
+        _playCelebrationChime();
+        _showGlowingDialog(context, provider);
+      });
+    }
+
+    // Reset banner kalau full bloom batal
+    if (!provider.isFullBloom && _showConfettiBanner) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        setState(() => _showConfettiBanner = false);
+      });
+    }
+
     return Scaffold(
       body: Stack(
         children: [
@@ -70,7 +91,20 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
             ),
           ),
           Positioned.fill(
-            child: Container(color: AppColors.background.withOpacity(0.55)),
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    AppColors.background.withOpacity(0.72),
+                    AppColors.background.withOpacity(0.42),
+                    AppColors.background.withOpacity(0.78),
+                  ],
+                  stops: const [0.0, 0.5, 1.0],
+                ),
+              ),
+            ),
           ),
           SafeArea(
             bottom: false,
@@ -287,7 +321,6 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                                     ),
                                   ),
                                   const SizedBox(width: 6),
-                                  // 👇 ANIMASI BUNGA NAIK TURUN
                                   const Text('🌸',
                                           style: TextStyle(fontSize: 22))
                                       .animate(
@@ -438,22 +471,16 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                                 ),
                                 GestureDetector(
                                   onTap: () {
-                                    _confettiKey.currentState?.trigger();
-
-                                    // 🔊 Play chime.mp3 saat Celebrate diklik
-                                    _playCelebrationChime();
-
                                     if (provider.chimesActive) {
                                       SystemSound.play(SystemSoundType.click);
                                     }
                                     if (provider.hapticsEnabled) {
                                       HapticFeedback.mediumImpact();
                                     }
-                                    if (!isFullBloom) {
+                                    if (!provider.isFullBloom) {
+                                      // Confetti + chime + dialog otomatis
+                                      // lewat deteksi transisi di build()
                                       provider.completeAllForFullBloomDemo();
-                                      setState(
-                                          () => _showConfettiBanner = true);
-                                      _showGlowingDialog(context, provider);
                                     }
                                   },
                                   child: Column(
@@ -997,31 +1024,31 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                           Expanded(
                             child: OutlinedButton.icon(
                               onPressed: () {
-                                if (isFullBloom) {
+                                if (provider.isFullBloom) {
                                   provider.resetAllRituals();
-                                  setState(() => _showConfettiBanner = false);
+                                  // Banner akan otomatis reset ke false
+                                  // lewat build() blok "Reset banner kalau full bloom batal"
                                 } else {
+                                  // Confetti + chime + dialog otomatis
+                                  // lewat deteksi transisi di build()
                                   provider.completeAllForFullBloomDemo();
-                                  setState(() => _showConfettiBanner = true);
-                                  _confettiKey.currentState?.trigger();
-                                  _playCelebrationChime(); // 🔊 tambah di sini
                                 }
                               },
                               icon: const Text('🌸'),
                               label: Text(
-                                isFullBloom
+                                provider.isFullBloom
                                     ? 'Reset Rituals'
                                     : 'Full Bloom ($completed/$total)',
                                 style: GoogleFonts.quicksand(
                                     fontSize: 12, fontWeight: FontWeight.w700),
                               ),
                               style: OutlinedButton.styleFrom(
-                                foregroundColor: isFullBloom
+                                foregroundColor: provider.isFullBloom
                                     ? AppColors.secondary
                                     : AppColors.primary,
                                 backgroundColor: Colors.white.withOpacity(0.7),
                                 side: BorderSide(
-                                    color: isFullBloom
+                                    color: provider.isFullBloom
                                         ? AppColors.secondary
                                         : AppColors.primary.withOpacity(0.3)),
                                 shape: RoundedRectangleBorder(
@@ -1048,13 +1075,12 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
   /// 🔊 Play chime.mp3 saat user klik Celebrate / Full Bloom
   Future<void> _playCelebrationChime() async {
     try {
-      await _celebrationPlayer.stop(); // Reset kalau sebelumnya masih muter
+      await _celebrationPlayer.stop();
       await _celebrationPlayer.setVolume(1.0);
       await _celebrationPlayer.play(
-        AssetSource('audio/chime.mp3'), // ← tanpa prefix 'assets/'
+        AssetSource('audio/chime.mp3'),
       );
     } catch (e) {
-      // Silent fail — kalau file belum ada / error, app tetap jalan
       debugPrint('🔇 Failed to play chime.mp3: $e');
     }
   }
