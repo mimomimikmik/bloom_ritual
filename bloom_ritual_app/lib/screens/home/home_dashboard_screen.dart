@@ -11,6 +11,7 @@ import '../../widgets/confetti_overlay.dart';
 import '../shared/note_dialog.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter/services.dart';
+import 'package:audioplayers/audioplayers.dart';
 
 class HomeDashboardScreen extends StatefulWidget {
   const HomeDashboardScreen({super.key});
@@ -31,6 +32,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
 
   final GlobalKey<ConfettiOverlayState> _moodConfettiKey =
       GlobalKey<ConfettiOverlayState>();
+
+  // 🔊 Audio player untuk chime saat Celebrate
+  final AudioPlayer _celebrationPlayer = AudioPlayer();
 
   final List<Map<String, String>> _moods = [
     {'emoji': '🥺', 'label': 'Sad'},
@@ -435,6 +439,10 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                                 GestureDetector(
                                   onTap: () {
                                     _confettiKey.currentState?.trigger();
+
+                                    // 🔊 Play chime.mp3 saat Celebrate diklik
+                                    _playCelebrationChime();
+
                                     if (provider.chimesActive) {
                                       SystemSound.play(SystemSoundType.click);
                                     }
@@ -996,6 +1004,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                                   provider.completeAllForFullBloomDemo();
                                   setState(() => _showConfettiBanner = true);
                                   _confettiKey.currentState?.trigger();
+                                  _playCelebrationChime(); // 🔊 tambah di sini
                                 }
                               },
                               icon: const Text('🌸'),
@@ -1034,6 +1043,26 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
         ],
       ),
     );
+  }
+
+  /// 🔊 Play chime.mp3 saat user klik Celebrate / Full Bloom
+  Future<void> _playCelebrationChime() async {
+    try {
+      await _celebrationPlayer.stop(); // Reset kalau sebelumnya masih muter
+      await _celebrationPlayer.setVolume(1.0);
+      await _celebrationPlayer.play(
+        AssetSource('audio/chime.mp3'), // ← tanpa prefix 'assets/'
+      );
+    } catch (e) {
+      // Silent fail — kalau file belum ada / error, app tetap jalan
+      debugPrint('🔇 Failed to play chime.mp3: $e');
+    }
+  }
+
+  @override
+  void dispose() {
+    _celebrationPlayer.dispose();
+    super.dispose();
   }
 
   void _showNotificationDialog(BuildContext context, BloomProvider provider) {
