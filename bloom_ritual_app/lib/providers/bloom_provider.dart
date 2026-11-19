@@ -12,7 +12,7 @@ import 'package:timezone/timezone.dart' as tz;
 class BloomProvider extends ChangeNotifier {
   late List<Ritual> _rituals;
   final int _streakDays = 1;
-  final String _userName = 'Tania';
+  // final String _userName = 'Tania';
   String _displayName = 'Tania';
   String? _avatarPath; // Path file gambar (dari image_picker)
 
@@ -176,6 +176,10 @@ class BloomProvider extends ChangeNotifier {
       final lastDateStr = prefs.getString(_keyLastCompletedDate);
       final todayStr = _dateOnly(DateTime.now()).toIso8601String();
 
+      // 🔽 SELALU load display name & avatar, di luar kondisi tanggal
+      _displayName = prefs.getString('bloom_display_name') ?? 'Tania';
+      _avatarPath = prefs.getString('bloom_avatar_path');
+
       if (lastDateStr == todayStr) {
         final completedStr = prefs.getString(_keyCompletedRituals);
         if (completedStr != null && completedStr.isNotEmpty) {
@@ -193,8 +197,6 @@ class BloomProvider extends ChangeNotifier {
           r.isCompleted = false;
         }
         _selectedMood = '';
-        _displayName = prefs.getString('bloom_display_name') ?? 'Tania';
-        _avatarPath = prefs.getString('bloom_avatar_path');
         _ritualCompletedCount.clear();
         _hydrationGlasses = 0;
 
@@ -399,7 +401,7 @@ class BloomProvider extends ChangeNotifier {
       _rituals.where((r) => r.isCompleted && !r.isArchived).toList();
 
   int get streakDays => _streakDays;
-  String get userName => _userName;
+  // String get userName => _userName;
   Set<String> get selectedRitualIds => _selectedRitualIds;
   Map<String, List<String>> get ritualNotes => _ritualNotes;
   int get hydrationGlasses => _hydrationGlasses;

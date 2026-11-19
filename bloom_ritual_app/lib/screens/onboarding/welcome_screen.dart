@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../services/preferences_service.dart';
 import '../../widgets/confetti_overlay.dart';
+import 'package:provider/provider.dart';
+import '../../providers/bloom_provider.dart';
 
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
@@ -18,11 +20,23 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
 
   // State untuk animasi tombol
   bool _isButtonPressed = false;
+  String _typedName = 'Tania'; // untuk live update di Mochi Guide
 
   @override
   void initState() {
     super.initState();
-    _nameController = TextEditingController(text: 'Tania');
+    // baca dari provider jika sudah ada
+    final provider = context.read<BloomProvider>();
+    _nameController = TextEditingController(text: provider.displayName);
+    _typedName = provider.displayName;
+
+    // listen perubahan text → update Mochi Guide
+    _nameController.addListener(() {
+      final t = _nameController.text.trim();
+      if (t.isNotEmpty && t != _typedName) {
+        setState(() => _typedName = t);
+      }
+    });
   }
 
   @override
@@ -32,13 +46,20 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   }
 
   void _handleStartRituals(BuildContext context) async {
-    // 1. Trigger confetti
+    // 1. Simpan nama ke provider DULU
+    final provider = context.read<BloomProvider>();
+    final name = _nameController.text.trim();
+    if (name.isNotEmpty) {
+      provider.setDisplayName(name);
+    }
+
+    // 2. Trigger confetti
     _confettiKey.currentState?.trigger();
 
-    // 2. Tandai onboarding selesai
+    // 3. Tandai onboarding selesai
     await PreferencesService.setOnboardingCompleted();
 
-    // 3. Jeda sebentar agar confetti terlihat, lalu pindah halaman
+    // 4. Jeda sebentar agar confetti terlihat, lalu pindah halaman
     await Future.delayed(const Duration(milliseconds: 800));
     if (context.mounted) {
       context.go('/home');

@@ -335,6 +335,18 @@ class _CompanionCardState extends State<_CompanionCard> {
     _nameController = TextEditingController(text: widget.provider.displayName);
   }
 
+  // 👇 TAMBAHKAN DI SINI
+  @override
+  void didUpdateWidget(covariant _CompanionCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Sinkronkan controller kalau displayName berubah dari luar
+    // (misal diubah dari Welcome Screen, atau dari provider lain)
+    if (oldWidget.provider.displayName != widget.provider.displayName &&
+        _nameController.text != widget.provider.displayName) {
+      _nameController.text = widget.provider.displayName;
+    }
+  }
+
   @override
   void dispose() {
     _nameController.dispose();

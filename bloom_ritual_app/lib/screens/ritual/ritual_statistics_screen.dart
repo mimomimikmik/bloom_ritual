@@ -618,7 +618,7 @@ class _RitualStatisticsScreenState extends State<RitualStatisticsScreen> {
                               ),
                               child: Center(
                                 child: Text(
-                                  "You're building gentle momentum, ${provider.userName}! 🌸",
+                                  "You're building gentle momentum, ${provider.displayName}! 🌸",
                                   style: GoogleFonts.nunitoSans(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,

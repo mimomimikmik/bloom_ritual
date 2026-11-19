@@ -12,6 +12,7 @@ import '../shared/note_dialog.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter/services.dart';
 import 'package:audioplayers/audioplayers.dart';
+import 'dart:io';
 
 class HomeDashboardScreen extends StatefulWidget {
   const HomeDashboardScreen({super.key});
@@ -231,12 +232,8 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                                   ),
                                   child: ClipRRect(
                                     borderRadius: BorderRadius.circular(20),
-                                    child: Image.asset(
-                                      'assets/images/profile_avatar.png',
-                                      fit: BoxFit.cover,
-                                      errorBuilder: (ctx, err, stack) =>
-                                          const Center(child: Text('🧘‍♀️')),
-                                    ),
+                                    child: _buildHeaderAvatar(
+                                        provider), // 👈 pakai helper
                                   ),
                                 ),
                               ),
@@ -313,7 +310,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                               Row(
                                 children: [
                                   Text(
-                                    'Hi, ${provider.userName}!',
+                                    'Hi, ${provider.displayName}!',
                                     style: GoogleFonts.quicksand(
                                       fontSize: 26,
                                       fontWeight: FontWeight.w700,
@@ -1074,6 +1071,11 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
 
   /// 🔊 Play chime.mp3 saat user klik Celebrate / Full Bloom
   Future<void> _playCelebrationChime() async {
+    final provider = context.read<BloomProvider>();
+    if (!provider.soundEnabled) {
+      debugPrint('🔇 Chime skipped — sound is off');
+      return;
+    }
     try {
       await _celebrationPlayer.stop();
       await _celebrationPlayer.setVolume(1.0);
@@ -1083,6 +1085,30 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
     } catch (e) {
       debugPrint('🔇 Failed to play chime.mp3: $e');
     }
+  }
+
+  /// Avatar di header: pakai file custom kalau ada, kalau tidak fallback ke asset.
+  Widget _buildHeaderAvatar(BloomProvider provider) {
+    final path = provider.avatarPath;
+    if (path != null) {
+      final file = File(path);
+      if (file.existsSync()) {
+        return Image.file(
+          file,
+          fit: BoxFit.cover,
+          errorBuilder: (ctx, err, stack) => Image.asset(
+            'assets/images/profile_avatar.png',
+            fit: BoxFit.cover,
+            errorBuilder: (c, e, s) => const Center(child: Text('🧘‍♀️')),
+          ),
+        );
+      }
+    }
+    return Image.asset(
+      'assets/images/profile_avatar.png',
+      fit: BoxFit.cover,
+      errorBuilder: (c, e, s) => const Center(child: Text('🧘‍♀️')),
+    );
   }
 
   @override
@@ -1255,7 +1281,7 @@ void _showGlowingDialog(BuildContext context, BloomProvider provider) {
 
             // Teks Judul
             Text(
-              'You are Glowing, ${provider.userName}!',
+              'You are Glowing, ${provider.displayName}!',
               textAlign: TextAlign.center,
               style: GoogleFonts.quicksand(
                 fontSize: 22,
