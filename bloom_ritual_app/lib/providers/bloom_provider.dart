@@ -13,6 +13,12 @@ class BloomProvider extends ChangeNotifier {
   late List<Ritual> _rituals;
   final int _streakDays = 1;
   final String _userName = 'Tania';
+  String _displayName = 'Tania';
+  String? _avatarPath; // Path file gambar (dari image_picker)
+
+  String get displayName => _displayName;
+  String? get avatarPath => _avatarPath;
+
   final Set<String> _selectedRitualIds = {'1', '2', '3', '4', '5', '6'};
   final Map<String, List<String>> _ritualNotes = {
     '1': [
@@ -40,6 +46,20 @@ class BloomProvider extends ChangeNotifier {
     _selectedMood = mood;
     notifyListeners();
     _saveToPrefs();
+  }
+
+  void setDisplayName(String name) {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return;
+    _displayName = trimmed;
+    _saveToPrefs();
+    notifyListeners();
+  }
+
+  void setAvatarPath(String? path) {
+    _avatarPath = path;
+    _saveToPrefs();
+    notifyListeners();
   }
 
   int _totalBloomsEarned = 14;
@@ -173,6 +193,8 @@ class BloomProvider extends ChangeNotifier {
           r.isCompleted = false;
         }
         _selectedMood = '';
+        _displayName = prefs.getString('bloom_display_name') ?? 'Tania';
+        _avatarPath = prefs.getString('bloom_avatar_path');
         _ritualCompletedCount.clear();
         _hydrationGlasses = 0;
 
@@ -355,6 +377,13 @@ class BloomProvider extends ChangeNotifier {
       await prefs.setBool(_keyHasShownFullBloomToday, _hasShownFullBloomToday);
       await prefs.setString('${_keyHasShownFullBloomToday}_date',
           _dateOnly(DateTime.now()).toIso8601String());
+
+      await prefs.setString('bloom_display_name', _displayName);
+      if (_avatarPath != null) {
+        await prefs.setString('bloom_avatar_path', _avatarPath!);
+      } else {
+        await prefs.remove('bloom_avatar_path');
+      }
     } catch (e) {
       debugPrint('Error save prefs: $e');
     }

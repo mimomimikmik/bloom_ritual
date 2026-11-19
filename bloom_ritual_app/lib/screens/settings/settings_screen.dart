@@ -1,6 +1,8 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../../providers/bloom_provider.dart';
 import '../../theme/app_colors.dart';
@@ -27,7 +29,7 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
 
-          // 🔽 2. OVERLAY GRADIENT (lebih halus & konsisten)
+          // 🔽 2. OVERLAY GRADIENT
           Positioned.fill(
             child: Container(
               decoration: BoxDecoration(
@@ -142,128 +144,61 @@ class SettingsScreen extends StatelessWidget {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                     children: [
-                      // Companion Card
-                      ClayCard(
-                        padding: const EdgeInsets.all(18),
-                        color: Colors.white.withOpacity(0.92),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 68,
-                              height: 68,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: const Color(0xFF9D88CA)
-                                        .withOpacity(0.25),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 4),
-                                  ),
-                                ],
-                              ),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(34),
-                                child: Image.asset(
-                                  'assets/images/settings_avatar.png',
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (ctx, err, stack) =>
-                                      const Center(
-                                    child: Text('🌸',
-                                        style: TextStyle(fontSize: 32)),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
+                      // ===== COMPANION CARD (EDITABLE) =====
+                      _CompanionCard(provider: provider),
+
+                      const SizedBox(height: 14),
+
+                      // ===== BENTO: CHIMES TOGGLE + HAPTICS TOGGLE =====
+                      Row(
+                        children: [
+                          // Chimes toggle (on/off)
+                          Expanded(
+                            child: ClayCard(
+                              padding: const EdgeInsets.all(16),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 8, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.primaryFixed,
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    child: Text(
-                                      'Companion',
-                                      style: GoogleFonts.nunitoSans(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppColors.primary,
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      const Icon(Icons.music_note_rounded,
+                                          size: 22, color: AppColors.primary),
+                                      Switch(
+                                        value: provider.soundEnabled,
+                                        onChanged: (v) {
+                                          provider.toggleSound(v);
+                                          if (v) provider.triggerChimes();
+                                        },
+                                        activeColor: AppColors.primary,
                                       ),
-                                    ),
+                                    ],
                                   ),
-                                  const SizedBox(height: 4),
+                                  const SizedBox(height: 8),
                                   Text(
-                                    'Tania & Blossom',
+                                    'Kawaii Chimes',
                                     style: GoogleFonts.quicksand(
-                                      fontSize: 18,
+                                      fontSize: 14,
                                       fontWeight: FontWeight.w700,
                                       color: AppColors.onSurface,
                                     ),
                                   ),
                                   Text(
-                                    'Caring since Oct 2026 · 14 Blooms',
+                                    provider.soundEnabled
+                                        ? 'Suara lonceng aktif'
+                                        : 'Suara lonceng mati',
                                     style: GoogleFonts.nunitoSans(
-                                      fontSize: 12,
-                                      color: AppColors.primary,
-                                      fontWeight: FontWeight.w600,
+                                      fontSize: 11,
+                                      color: AppColors.onSurfaceVariant,
                                     ),
                                   ),
                                 ],
                               ),
                             ),
-                          ],
-                        ),
-                      ),
-
-                      const SizedBox(height: 14),
-
-                      // ===== BENTO ROW 1: TEMA & CHIMES =====
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _buildSelectionTile(
-                              context,
-                              icon: Icons.palette_outlined,
-                              title: provider.selectedTheme,
-                              subtitle: 'Ganti Palet Warna',
-                              onTap: () => _showThemePicker(context, provider),
-                            ),
                           ),
                           const SizedBox(width: 12),
-                          Expanded(
-                            child: _buildSelectionTile(
-                              context,
-                              icon: Icons.music_note_rounded,
-                              title: provider.soundEnabled
-                                  ? 'Kawaii Chimes'
-                                  : 'Chimes Off',
-                              subtitle: 'Pilih Suara Lonceng',
-                              onTap: () => _showChimePicker(context, provider),
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 14),
-
-                      // ===== BENTO ROW 2: SQUISHY FEEL & HAPTICS =====
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _buildSelectionTile(
-                              context,
-                              icon: Icons.bubble_chart_outlined,
-                              title: provider.selectedFeel,
-                              subtitle: 'Bentuk Animasi Sentuh',
-                              onTap: () => _showFeelPicker(context, provider),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
+                          // Haptics toggle
                           Expanded(
                             child: ClayCard(
                               padding: const EdgeInsets.all(16),
@@ -356,309 +291,6 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  // ===== HELPER: TILE YANG BISA DIKLIK =====
-  Widget _buildSelectionTile(
-    BuildContext context, {
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: ClayCard(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Icon(icon, size: 22, color: AppColors.primary),
-                const Icon(Icons.arrow_forward_ios_rounded,
-                    size: 14, color: AppColors.outline),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              title,
-              style: GoogleFonts.quicksand(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: AppColors.onSurface,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              subtitle,
-              style: GoogleFonts.nunitoSans(
-                fontSize: 11,
-                color: AppColors.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ===== DIALOG PILIH TEMA =====
-  void _showThemePicker(BuildContext context, BloomProvider provider) {
-    final themes = {
-      'Lavender Bloom': AppColors.primary,
-      'Peach Sunset': const Color(0xFFFF9E71),
-      'Mint Garden': const Color(0xFF5D9F88),
-      'Rose Petal': const Color(0xFFF7A8B8),
-    };
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        padding: const EdgeInsets.all(20),
-        decoration: const BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 48,
-                height: 5,
-                decoration: BoxDecoration(
-                    color: AppColors.outlineVariant,
-                    borderRadius: BorderRadius.circular(10)),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text('Pilih Palet Warna',
-                style: GoogleFonts.quicksand(
-                    fontSize: 18, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 4),
-            Text('Warna akan diterapkan ke seluruh aplikasi.',
-                style: GoogleFonts.nunitoSans(
-                    fontSize: 12, color: AppColors.onSurfaceVariant)),
-            const SizedBox(height: 16),
-            ...themes.entries.map((e) {
-              final isSel = provider.selectedTheme == e.key;
-              return GestureDetector(
-                onTap: () {
-                  provider.setTheme(e.key);
-                  Navigator.of(ctx).pop();
-                },
-                child: Container(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: isSel ? e.value.withOpacity(0.15) : Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                        color: isSel ? e.value : AppColors.outlineVariant,
-                        width: isSel ? 2 : 1),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(
-                            color: e.value, shape: BoxShape.circle),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(e.key,
-                            style: GoogleFonts.quicksand(
-                                fontSize: 14, fontWeight: FontWeight.w700)),
-                      ),
-                      if (isSel)
-                        Icon(Icons.check_circle_rounded,
-                            color: e.value, size: 22),
-                    ],
-                  ),
-                ),
-              );
-            }).toList(),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ===== DIALOG PILIH CHIMES =====
-  void _showChimePicker(BuildContext context, BloomProvider provider) {
-    final chimes = [
-      {'name': 'Kawaii Harp', 'emoji': '🎐'},
-      {'name': 'Soft Bell', 'emoji': '🔔'},
-      {'name': 'Gentle Wind', 'emoji': '🍃'},
-      {'name': 'Silent Mode', 'emoji': '🔕'},
-    ];
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        padding: const EdgeInsets.all(20),
-        decoration: const BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 48,
-                height: 5,
-                decoration: BoxDecoration(
-                    color: AppColors.outlineVariant,
-                    borderRadius: BorderRadius.circular(10)),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text('Pilih Suara Lonceng',
-                style: GoogleFonts.quicksand(
-                    fontSize: 18, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 4),
-            Text('Pilih suara yang menemani ritualmu.',
-                style: GoogleFonts.nunitoSans(
-                    fontSize: 12, color: AppColors.onSurfaceVariant)),
-            const SizedBox(height: 16),
-            ...chimes.map((c) {
-              return GestureDetector(
-                onTap: () {
-                  if (c['name'] == 'Silent Mode') {
-                    provider.toggleSound(false);
-                  } else {
-                    provider.toggleSound(true);
-                    provider.triggerChimes();
-                  }
-                  Navigator.of(ctx).pop();
-                },
-                child: Container(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.outlineVariant),
-                  ),
-                  child: Row(
-                    children: [
-                      Text(c['emoji']!, style: const TextStyle(fontSize: 24)),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(c['name']!,
-                            style: GoogleFonts.quicksand(
-                                fontSize: 14, fontWeight: FontWeight.w700)),
-                      ),
-                      Icon(
-                        c['name'] == 'Silent Mode'
-                            ? (provider.soundEnabled
-                                ? Icons.radio_button_unchecked
-                                : Icons.check_circle_rounded)
-                            : (provider.soundEnabled
-                                ? Icons.check_circle_rounded
-                                : Icons.radio_button_unchecked),
-                        color: AppColors.primary,
-                        size: 22,
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }).toList(),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ===== DIALOG PILIH FEEL =====
-  void _showFeelPicker(BuildContext context, BloomProvider provider) {
-    final feels = [
-      {'name': 'Pill', 'icon': Icons.rounded_corner},
-      {'name': 'Flower', 'icon': Icons.local_florist},
-      {'name': 'Heart', 'icon': Icons.favorite},
-      {'name': 'Star', 'icon': Icons.star},
-    ];
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        padding: const EdgeInsets.all(20),
-        decoration: const BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 48,
-                height: 5,
-                decoration: BoxDecoration(
-                    color: AppColors.outlineVariant,
-                    borderRadius: BorderRadius.circular(10)),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text('Pilih Bentuk Animasi',
-                style: GoogleFonts.quicksand(
-                    fontSize: 18, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 4),
-            Text('Bentuk animasi saat kamu menyentuh tombol.',
-                style: GoogleFonts.nunitoSans(
-                    fontSize: 12, color: AppColors.onSurfaceVariant)),
-            const SizedBox(height: 16),
-            ...feels.map((f) {
-              final isSel = provider.selectedFeel == f['name'];
-              return GestureDetector(
-                onTap: () {
-                  provider.setFeel(f['name'] as String);
-                  Navigator.of(ctx).pop();
-                },
-                child: Container(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: isSel ? AppColors.primaryFixed : Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                        color: isSel
-                            ? AppColors.primary
-                            : AppColors.outlineVariant),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(f['icon'] as IconData,
-                          size: 24, color: AppColors.primary),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(f['name'] as String,
-                            style: GoogleFonts.quicksand(
-                                fontSize: 14, fontWeight: FontWeight.w700)),
-                      ),
-                      if (isSel)
-                        const Icon(Icons.check_circle_rounded,
-                            color: AppColors.primary, size: 22),
-                    ],
-                  ),
-                ),
-              );
-            }).toList(),
-          ],
-        ),
-      ),
-    );
-  }
-
   // ===== DIALOG INFO =====
   void _showInfoDialog(BuildContext context, String title, String content) {
     showDialog(
@@ -681,6 +313,338 @@ class SettingsScreen extends StatelessWidget {
   }
 }
 
+// ==============================================================
+// COMPANION CARD (EDITABLE: Avatar + Display Name)
+// ==============================================================
+class _CompanionCard extends StatefulWidget {
+  final BloomProvider provider;
+  const _CompanionCard({required this.provider});
+
+  @override
+  State<_CompanionCard> createState() => _CompanionCardState();
+}
+
+class _CompanionCardState extends State<_CompanionCard> {
+  late TextEditingController _nameController;
+  final ImagePicker _picker = ImagePicker();
+  bool _isUploading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(text: widget.provider.displayName);
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickAvatar() async {
+    try {
+      setState(() => _isUploading = true);
+      final XFile? picked = await _picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 512,
+        maxHeight: 512,
+        imageQuality: 85,
+      );
+      if (picked != null) {
+        widget.provider.setAvatarPath(picked.path);
+      }
+    } catch (e) {
+      debugPrint('Gagal ambil gambar: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Gagal memilih gambar 😔',
+                style: GoogleFonts.nunitoSans()),
+            backgroundColor: AppColors.secondary,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isUploading = false);
+    }
+  }
+
+  void _saveName() {
+    final name = _nameController.text.trim();
+    if (name.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Nama tidak boleh kosong 🌸',
+              style: GoogleFonts.nunitoSans()),
+          backgroundColor: AppColors.secondary,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+    widget.provider.setDisplayName(name);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content:
+            Text('Nama berhasil disimpan ✨', style: GoogleFonts.nunitoSans()),
+        backgroundColor: AppColors.primary,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Widget _buildAvatar(BloomProvider provider) {
+    // Kalau user upload avatar custom, pakai file
+    if (provider.avatarPath != null) {
+      final file = File(provider.avatarPath!);
+      if (file.existsSync()) {
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(34),
+          child: Image.file(
+            file,
+            fit: BoxFit.cover,
+            errorBuilder: (ctx, err, stack) => _defaultAvatar(),
+          ),
+        );
+      }
+    }
+    // Fallback: gambar default dari assets
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(34),
+      child: Image.asset(
+        'assets/images/settings_avatar.png',
+        fit: BoxFit.cover,
+        errorBuilder: (ctx, err, stack) => _defaultAvatar(),
+      ),
+    );
+  }
+
+  Widget _defaultAvatar() {
+    return const Center(
+      child: Text('🌸', style: TextStyle(fontSize: 32)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = widget.provider;
+
+    return ClayCard(
+      padding: const EdgeInsets.all(18),
+      color: Colors.white.withOpacity(0.92),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // ===== HEADER: Avatar + Info =====
+          Row(
+            children: [
+              // Avatar dengan tombol kamera overlay
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    width: 68,
+                    height: 68,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFF9D88CA).withOpacity(0.25),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: _buildAvatar(provider),
+                  ),
+                  // Tombol kamera overlay
+                  Positioned(
+                    bottom: -2,
+                    right: -2,
+                    child: GestureDetector(
+                      onTap: _isUploading ? null : _pickAvatar,
+                      child: Container(
+                        width: 28,
+                        height: 28,
+                        decoration: BoxDecoration(
+                          color: AppColors.secondary,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 2),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.secondary.withOpacity(0.3),
+                              blurRadius: 6,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: _isUploading
+                            ? const Padding(
+                                padding: EdgeInsets.all(6),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Icon(
+                                Icons.camera_alt_rounded,
+                                size: 14,
+                                color: Colors.white,
+                              ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: AppColors.primaryFixed,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            'COMPANION',
+                            style: GoogleFonts.nunitoSans(
+                              fontSize: 9,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.8,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        const Icon(Icons.favorite_rounded,
+                            size: 12, color: AppColors.secondary),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${provider.displayName} & Blossom',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.quicksand(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.onSurface,
+                      ),
+                    ),
+                    Text(
+                      'Caring since Oct 2026 · ${provider.totalBloomsEarned} Blooms',
+                      style: GoogleFonts.nunitoSans(
+                        fontSize: 12,
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 16),
+
+          // ===== DISPLAY NAME INPUT =====
+          Text(
+            'Display Name',
+            style: GoogleFonts.nunitoSans(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: AppColors.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+            decoration: BoxDecoration(
+              color: AppColors.primaryFixed.withOpacity(0.5),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(
+                color: AppColors.primary.withOpacity(0.15),
+                width: 1,
+              ),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.edit_rounded,
+                    size: 16, color: AppColors.primary),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    controller: _nameController,
+                    style: GoogleFonts.quicksand(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.onSurface,
+                    ),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      border: InputBorder.none,
+                      hintText: 'Nama kamu...',
+                      hintStyle: GoogleFonts.nunitoSans(
+                        fontSize: 14,
+                        color: AppColors.onSurfaceVariant,
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                GestureDetector(
+                  onTap: _saveName,
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary,
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.primary.withOpacity(0.3),
+                          blurRadius: 6,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Save',
+                          style: GoogleFonts.quicksand(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        const Icon(Icons.chevron_left_rounded,
+                            size: 14, color: Colors.white),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ==============================================================
+// ACTION ROW
+// ==============================================================
 class _SettingsActionRow extends StatelessWidget {
   final IconData icon;
   final String title;
