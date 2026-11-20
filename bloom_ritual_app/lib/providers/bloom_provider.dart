@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
+import '../models/ritual_bundle.dart';
 
 class BloomProvider extends ChangeNotifier {
   late List<Ritual> _rituals;
@@ -110,6 +111,7 @@ class BloomProvider extends ChangeNotifier {
 
   Future<void> init() async {
     await _loadFromPrefs();
+    await _loadBundles(); // 👈 Tambahkan ini
     await initNotifications();
     await scheduleAllReminders();
   }
@@ -1032,6 +1034,79 @@ class BloomProvider extends ChangeNotifier {
   void incrementCompletedCount(String ritualId) {
     final current = getCompletedCount(ritualId);
     setCompletedCount(ritualId, current + 1);
+  }
+
+  // ============================================================
+  // ============== EXPLORE & BUNDLES STATE =====================
+  // ============================================================
+
+  // Data untuk tab Explore (Template Bawaan Aplikasi)
+  final List<Ritual> _exploreRituals = RitualData.getExploreRituals();
+
+  List<Ritual> get exploreRituals => _exploreRituals;
+
+  void adoptExploreRitual(Ritual ritual) {
+    // Cek apakah sudah ada (berdasarkan nama) agar tidak duplikat
+    if (_rituals
+        .any((r) => r.name.toLowerCase() == ritual.name.toLowerCase())) {
+      return;
+    }
+    addCustomRitual(ritual);
+  }
+
+  // Data untuk Bundles
+  List<RitualBundle> _bundles = [];
+  List<RitualBundle> get bundles => _bundles;
+
+  static const String _keyCustomBundles = 'bloom_custom_bundles';
+
+  void createBundle(RitualBundle bundle) {
+    _bundles.add(bundle);
+    _saveBundles();
+    notifyListeners();
+  }
+
+  void updateBundle(RitualBundle updatedBundle) {
+    final index = _bundles.indexWhere((b) => b.id == updatedBundle.id);
+    if (index != -1) {
+      _bundles[index] = updatedBundle;
+      _saveBundles();
+      notifyListeners();
+    }
+  }
+
+  void deleteBundle(String bundleId) {
+    _bundles.removeWhere((b) => b.id == bundleId);
+    _saveBundles();
+    notifyListeners();
+  }
+
+  Future<void> _saveBundles() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final listMap = _bundles.map((b) => b.toMap()).toList();
+      await prefs.setString(_keyCustomBundles, jsonEncode(listMap));
+    } catch (e) {
+      debugPrint('Error save bundles: $e');
+    }
+  }
+
+  Future<void> _loadBundles() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final str = prefs.getString(_keyCustomBundles);
+      if (str != null && str.isNotEmpty) {
+        final List<dynamic> decoded = jsonDecode(str);
+        _bundles = decoded.map((e) => RitualBundle.fromMap(e)).toList();
+      }
+
+      // Tambahkan default bundles jika kosong (untuk demo)
+      if (_bundles.isEmpty) {
+        _bundles.addAll(RitualData.getDefaultBundles());
+      }
+    } catch (e) {
+      debugPrint('Error load bundles: $e');
+    }
   }
 
   Ritual? getRitualById(String id) {

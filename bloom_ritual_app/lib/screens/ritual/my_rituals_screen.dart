@@ -3,10 +3,14 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../models/ritual.dart';
+import '../../models/ritual_bundle.dart';
 import '../../providers/bloom_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/bottom_nav_bar.dart';
 import '../shared/craft_ritual_dialog.dart';
+import 'explore_rituals_screen.dart';
+import 'all_bundles_screen.dart';
+import '../shared/create_bundle_dialog.dart';
 
 class MyRitualsScreen extends StatelessWidget {
   const MyRitualsScreen({super.key});
@@ -49,7 +53,7 @@ class MyRitualsScreen extends StatelessWidget {
             ),
           ),
 
-          // 🔽 3. KONTEN (sama seperti sebelumnya, dibungkus SafeArea)
+          // 🔽 3. KONTEN
           SafeArea(
             bottom: false,
             child: Column(
@@ -70,15 +74,15 @@ class MyRitualsScreen extends StatelessWidget {
                         if (activeTab == 'Active')
                           _buildActiveTabContent(context, provider)
                         else if (activeTab == 'Explore')
-                          _buildExploreTabContent()
+                          _buildExploreTabContent(context)
                         else if (activeTab == 'Bundles')
-                          _buildBundlesTabContent()
+                          _buildBundlesTabContent(context, provider)
                         else if (activeTab == 'Archive')
                           _buildArchiveTabContent(context, provider)
                         else
                           _buildActiveTabContent(context, provider),
                         const SizedBox(height: 24),
-                        _buildCuratedPacksSection(context),
+                        _buildCuratedPacksSection(context, provider),
                         const SizedBox(height: 16),
                         _buildChimeToggle(provider),
                         const SizedBox(height: 24),
@@ -512,28 +516,53 @@ class MyRitualsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildExploreTabContent() {
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.9),
-          borderRadius: BorderRadius.circular(20)),
-      child: Column(children: [
-        const Text('🔍', style: TextStyle(fontSize: 48)),
-        const SizedBox(height: 16),
-        Text('Explore New Rituals',
-            style: GoogleFonts.quicksand(
-                fontSize: 20, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 8),
-        Text('Find new habits to plant in your sanctuary.',
-            textAlign: TextAlign.center,
-            style: GoogleFonts.nunitoSans(
-                fontSize: 13, color: AppColors.onSurfaceVariant)),
-      ]),
+  // ==========================================
+  // TAB EXPLORE (Sekarang bisa diklik)
+  // ==========================================
+  Widget _buildExploreTabContent(BuildContext context) {
+    return GestureDetector(
+      onTap: () => Navigator.push(context,
+          MaterialPageRoute(builder: (_) => const ExploreRitualsScreen())),
+      child: Container(
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+            color: Colors.white.withOpacity(0.9),
+            borderRadius: BorderRadius.circular(20)),
+        child: Column(children: [
+          const Text('🔍', style: TextStyle(fontSize: 48)),
+          const SizedBox(height: 16),
+          Text('Explore New Rituals',
+              style: GoogleFonts.quicksand(
+                  fontSize: 20, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 8),
+          Text('Find new habits to plant in your sanctuary.',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.nunitoSans(
+                  fontSize: 13, color: AppColors.onSurfaceVariant)),
+          const SizedBox(height: 16),
+          ElevatedButton.icon(
+            onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => const ExploreRitualsScreen())),
+            icon: const Icon(Icons.explore, size: 16),
+            label: const Text('Browse Catalog'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12)),
+            ),
+          )
+        ]),
+      ),
     );
   }
 
-  Widget _buildBundlesTabContent() {
+  // ==========================================
+  // TAB BUNDLES (Sekarang ada Create & View All)
+  // ==========================================
+  Widget _buildBundlesTabContent(BuildContext context, BloomProvider provider) {
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
@@ -546,10 +575,40 @@ class MyRitualsScreen extends StatelessWidget {
             style: GoogleFonts.quicksand(
                 fontSize: 20, fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
-        Text('Adopt curated ritual packs.',
+        Text('Adopt curated ritual packs or create your own.',
             textAlign: TextAlign.center,
             style: GoogleFonts.nunitoSans(
                 fontSize: 13, color: AppColors.onSurfaceVariant)),
+        const SizedBox(height: 16),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            ElevatedButton.icon(
+              onPressed: () => CreateBundleDialog.show(context),
+              icon: const Icon(Icons.add, size: 16),
+              label: const Text('Create Bundle'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+            const SizedBox(width: 12),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const AllBundlesScreen())),
+              icon: const Icon(Icons.list, size: 16),
+              label: const Text('View All'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.primary,
+                side: BorderSide(color: AppColors.primary),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+          ],
+        )
       ]),
     );
   }
@@ -656,7 +715,14 @@ class MyRitualsScreen extends StatelessWidget {
     ]);
   }
 
-  Widget _buildCuratedPacksSection(BuildContext context) {
+  // ==========================================
+  // CURATED PACKS & SEE ALL (Sekarang berfungsi)
+  // ==========================================
+  Widget _buildCuratedPacksSection(
+      BuildContext context, BloomProvider provider) {
+    // Mengambil bundel dari provider (maksimal 3 untuk preview)
+    final bundles = provider.bundles.take(3).toList();
+
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
         Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -672,36 +738,49 @@ class MyRitualsScreen extends StatelessWidget {
               style: GoogleFonts.nunitoSans(
                   fontSize: 11, color: AppColors.onSurfaceVariant)),
         ]),
-        Text('See All',
-            style: GoogleFonts.nunitoSans(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: AppColors.primary)),
+        GestureDetector(
+          onTap: () => Navigator.push(context,
+              MaterialPageRoute(builder: (_) => const AllBundlesScreen())),
+          child: Text('See All',
+              style: GoogleFonts.nunitoSans(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primary)),
+        ),
       ]),
       const SizedBox(height: 12),
       SizedBox(
         height: 180,
-        child: ListView(scrollDirection: Axis.horizontal, children: [
-          _buildPackCard(
-              context,
-              'Cozy Morning Glow',
-              'Hydrate, skin patting, and 3 joyful deep breaths.',
-              'https://images.unsplash.com/photo-1544787219-7f47ccb76574?q=80&w=400&auto=format&fit=crop',
-              const Color(0xFFFFB695)),
-          const SizedBox(width: 12),
-          _buildPackCard(
-              context,
-              'Deep Sleep',
-              'Chamomile tea, gratitude notes.',
-              'https://images.unsplash.com/photo-1511295742362-92c96b1cf484?q=80&w=400&auto=format&fit=crop',
-              const Color(0xFF9D88CA)),
-        ]),
+        child: bundles.isEmpty
+            ? Center(
+                child: Text('No bundles yet. Create one!',
+                    style: GoogleFonts.nunitoSans(color: Colors.grey)),
+              )
+            : ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: bundles.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 12),
+                itemBuilder: (context, index) {
+                  final bundle = bundles[index];
+                  return _buildPackCard(
+                      context, bundle, const Color(0xFFFFB695));
+                },
+              ),
       ),
     ]);
   }
 
-  Widget _buildPackCard(BuildContext context, String title, String desc,
-      String imgUrl, Color btnColor) {
+  Widget _buildPackCard(
+      BuildContext context, RitualBundle bundle, Color btnColor) {
+    // Kita ambil gambar random dari unsplash atau pakai warna solid jika tidak ada
+    // Untuk demo, kita hardcode gambar berdasarkan judul bundle agar mirip desain awal
+    String imgUrl =
+        'https://images.unsplash.com/photo-1544787219-7f47ccb76574?q=80&w=400&auto=format&fit=crop';
+    if (bundle.title.contains('Sleep')) {
+      imgUrl =
+          'https://images.unsplash.com/photo-1511295742362-92c96b1cf484?q=80&w=400&auto=format&fit=crop';
+    }
+
     return Container(
       width: 240,
       decoration: BoxDecoration(
@@ -717,8 +796,19 @@ class MyRitualsScreen extends StatelessWidget {
         Stack(children: [
           ClipRRect(
             borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-            child: Image.network(imgUrl,
-                height: 90, width: double.infinity, fit: BoxFit.cover),
+            child: Image.network(
+              imgUrl,
+              height: 90,
+              width: double.infinity,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => Container(
+                height: 90,
+                color: AppColors.primaryFixed,
+                child: Center(
+                    child: Text(bundle.emoji,
+                        style: const TextStyle(fontSize: 32))),
+              ),
+            ),
           ),
           Positioned(
             top: 8,
@@ -728,7 +818,7 @@ class MyRitualsScreen extends StatelessWidget {
               decoration: BoxDecoration(
                   color: Colors.black.withOpacity(0.5),
                   borderRadius: BorderRadius.circular(6)),
-              child: Text('3 Rituals • 15m',
+              child: Text('${bundle.rituals.length} Rituals',
                   style: GoogleFonts.nunitoSans(
                       fontSize: 9,
                       color: Colors.white,
@@ -740,13 +830,15 @@ class MyRitualsScreen extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title,
+            Text(bundle.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.quicksand(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                     color: AppColors.onSurface)),
             const SizedBox(height: 2),
-            Text(desc,
+            Text(bundle.description,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.nunitoSans(
@@ -761,68 +853,27 @@ class MyRitualsScreen extends StatelessWidget {
             child: ElevatedButton(
               onPressed: () {
                 final now = DateTime.now().millisecondsSinceEpoch.toString();
-                List<Ritual> packRituals = [];
-                if (title == 'Cozy Morning Glow') {
-                  packRituals = [
-                    Ritual(
-                        id: '${now}_1',
-                        name: 'Hydrate',
-                        emoji: '💧',
-                        color: const Color(0xFF5D9F88),
-                        duration: 5,
-                        category: 'Wellness',
-                        targetCount: 8,
-                        counterUnit: 'glass',
-                        timeBlock: 'Morning'),
-                    Ritual(
-                        id: '${now}_2',
-                        name: 'Skin Patting',
-                        emoji: '✨',
-                        color: const Color(0xFFFF9E71),
-                        duration: 5,
-                        category: 'Self-Care',
-                        targetCount: 1,
-                        timeBlock: 'Morning'),
-                    Ritual(
-                        id: '${now}_3',
-                        name: 'Deep Breaths',
-                        emoji: '🌬️',
-                        color: const Color(0xFF675492),
-                        duration: 5,
-                        category: 'Mindfulness',
-                        targetCount: 3,
-                        counterUnit: 'breath',
-                        timeBlock: 'Morning'),
-                  ];
-                } else if (title == 'Deep Sleep') {
-                  packRituals = [
-                    Ritual(
-                        id: '${now}_4',
-                        name: 'Chamomile Tea',
-                        emoji: '🍵',
-                        color: const Color(0xFF9D88CA),
-                        duration: 10,
-                        category: 'Self-Care',
-                        targetCount: 1,
-                        timeBlock: 'Evening'),
-                    Ritual(
-                        id: '${now}_5',
-                        name: 'Gratitude Notes',
-                        emoji: '📖',
-                        color: const Color(0xFFFFB695),
-                        duration: 5,
-                        category: 'Mindfulness',
-                        targetCount: 3,
-                        counterUnit: 'line',
-                        timeBlock: 'Evening'),
-                  ];
-                }
+                // Copy bundle rituals ke ritual baru agar tidak merujuk ke objek yang sama
+                List<Ritual> packRituals = bundle.rituals
+                    .map((r) => Ritual(
+                          id: '${now}_${r.id}',
+                          name: r.name,
+                          emoji: r.emoji,
+                          color: r.color,
+                          duration: r.duration,
+                          category: r.category,
+                          targetCount: r.targetCount,
+                          counterUnit: r.counterUnit,
+                          timeBlock: r.timeBlock,
+                        ))
+                    .toList();
+
                 context
                     .read<BloomProvider>()
-                    .adoptRitualPack(title, packRituals);
+                    .adoptRitualPack(bundle.title, packRituals);
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text('🌸 "$title" adopted! +30 Blooms ✨',
+                    content: Text('🌸 "${bundle.title}" adopted! +30 Blooms ✨',
                         style: GoogleFonts.nunitoSans()),
                     backgroundColor: AppColors.primary,
                     behavior: SnackBarBehavior.floating,
@@ -865,7 +916,7 @@ class MyRitualsScreen extends StatelessWidget {
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                     color: AppColors.onSurface)),
-            Text('Soft harp bells for 6 rituals',
+            Text('Soft harp bells for ${provider.activeRituals.length} rituals',
                 style: GoogleFonts.nunitoSans(
                     fontSize: 11, color: AppColors.onSurfaceVariant)),
           ]),

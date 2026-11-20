@@ -55,4 +55,60 @@ class Ritual {
     this.specialTag,
     this.isArchived = false, // ← TAMBAHKAN INI
   });
+
+  /// Serialize ritual ke Map (untuk disimpan ke SharedPreferences)
+  Map<String, dynamic> toMap() {
+    return {
+      'id': id,
+      'name': name,
+      'emoji': emoji,
+      'color': color.value,
+      'duration': duration,
+      'category': category,
+      'description': description,
+      'benefits': benefits,
+      'instructions': instructions,
+      'isCompleted': isCompleted,
+      'isSelected': isSelected,
+      'isFavorite': isFavorite,
+      'reminderTime': reminderTime,
+      'quote': quote,
+      'quoteAuthor': quoteAuthor,
+      'targetCount': targetCount,
+      'counterEmoji': counterEmoji,
+      'counterUnit': counterUnit,
+      'isHydrationRitual': isHydrationRitual,
+      'timeBlock': timeBlock,
+      'specialTag': specialTag,
+      'isArchived': isArchived,
+    };
+  }
+
+  /// Buat Ritual dari Map
+  factory Ritual.fromMap(Map<String, dynamic> m) {
+    return Ritual(
+      id: m['id'] as String,
+      name: m['name'] as String,
+      emoji: m['emoji'] as String,
+      color: Color(m['color'] as int),
+      duration: m['duration'] as int,
+      category: m['category'] as String,
+      description: (m['description'] as String?) ?? '',
+      benefits: List<String>.from(m['benefits'] ?? []),
+      instructions: List<String>.from(m['instructions'] ?? []),
+      isCompleted: (m['isCompleted'] as bool?) ?? false,
+      isSelected: (m['isSelected'] as bool?) ?? false,
+      isFavorite: (m['isFavorite'] as bool?) ?? false,
+      reminderTime: m['reminderTime'] as String?,
+      quote: m['quote'] as String?,
+      quoteAuthor: m['quoteAuthor'] as String?,
+      targetCount: m['targetCount'] as int?,
+      counterEmoji: m['counterEmoji'] as String?,
+      counterUnit: m['counterUnit'] as String?,
+      isHydrationRitual: (m['isHydrationRitual'] as bool?) ?? false,
+      timeBlock: (m['timeBlock'] as String?) ?? 'Morning',
+      specialTag: m['specialTag'] as String?,
+      isArchived: (m['isArchived'] as bool?) ?? false,
+    );
+  }
 }

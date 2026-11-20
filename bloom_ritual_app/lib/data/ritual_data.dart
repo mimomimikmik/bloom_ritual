@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/ritual.dart';
+import '../models/ritual_bundle.dart'; // import bundle
 
 class RitualData {
   static List<Ritual> getRituals() {
@@ -249,6 +250,97 @@ class RitualData {
         isHydrationRitual: false,
         timeBlock: 'Evening',
         specialTag: 'Detox',
+      ),
+    ];
+  }
+
+  static List<Ritual> getExploreRituals() {
+    return [
+      Ritual(
+          id: 'ex1',
+          name: 'Drink Green Tea',
+          emoji: '🍵',
+          color: const Color(0xFF5D9F88),
+          duration: 5,
+          category: 'Wellness',
+          description: 'Antioxidant boost for the morning.',
+          timeBlock: 'Morning'),
+      Ritual(
+          id: 'ex2',
+          name: 'Quick Stretch',
+          emoji: '🤸‍♀️',
+          color: const Color(0xFFFF9E71),
+          duration: 3,
+          category: 'Fitness',
+          description: 'Relieve stiff joints.',
+          timeBlock: 'Morning'),
+      Ritual(
+          id: 'ex3',
+          name: 'Read 5 Pages',
+          emoji: '📚',
+          color: const Color(0xFF675492),
+          duration: 10,
+          category: 'Mindfulness',
+          description: 'Grow your mind daily.',
+          timeBlock: 'Evening'),
+    ];
+  }
+
+  static List<RitualBundle> getDefaultBundles() {
+    return [
+      RitualBundle(
+        id: 'b1',
+        title: 'Cozy Morning Glow',
+        description: 'Hydrate, skin patting, and 3 joyful deep breaths.',
+        emoji: '☕',
+        rituals: [
+          Ritual(
+              id: 'b1_1',
+              name: 'Hydrate',
+              emoji: '💧',
+              color: const Color(0xFF5D9F88),
+              duration: 5,
+              category: 'Wellness',
+              targetCount: 8,
+              counterUnit: 'glass',
+              timeBlock: 'Morning'),
+          Ritual(
+              id: 'b1_2',
+              name: 'Skin Patting',
+              emoji: '✨',
+              color: const Color(0xFFFF9E71),
+              duration: 5,
+              category: 'Self-Care',
+              targetCount: 1,
+              timeBlock: 'Morning'),
+        ],
+      ),
+      RitualBundle(
+        id: 'b2',
+        title: 'Deep Sleep',
+        description: 'Chamomile tea, gratitude notes.',
+        emoji: '🌙',
+        rituals: [
+          Ritual(
+              id: 'b2_1',
+              name: 'Chamomile Tea',
+              emoji: '🍵',
+              color: const Color(0xFF9D88CA),
+              duration: 10,
+              category: 'Self-Care',
+              targetCount: 1,
+              timeBlock: 'Evening'),
+          Ritual(
+              id: 'b2_2',
+              name: 'Gratitude Notes',
+              emoji: '📖',
+              color: const Color(0xFFFFB695),
+              duration: 5,
+              category: 'Mindfulness',
+              targetCount: 3,
+              counterUnit: 'line',
+              timeBlock: 'Evening'),
+        ],
       ),
     ];
   }
