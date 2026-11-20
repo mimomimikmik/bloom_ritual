@@ -753,7 +753,7 @@ class MyRitualsScreen extends StatelessWidget {
   }
 
   // ==========================================
-  // CURATED PACKS & SEE ALL (Sekarang berfungsi)
+  // CURATED PACKS & SEE ALL
   // ==========================================
   Widget _buildCuratedPacksSection(
       BuildContext context, BloomProvider provider) {
@@ -799,8 +799,17 @@ class MyRitualsScreen extends StatelessWidget {
                 separatorBuilder: (_, __) => const SizedBox(width: 12),
                 itemBuilder: (context, index) {
                   final bundle = bundles[index];
-                  return _buildPackCard(
-                      context, bundle, const Color(0xFFFFB695));
+                  // 👇 Variasi warna tombol berdasarkan index bundle
+                  final colors = [
+                    const Color(0xFFFFB695), // Peach
+                    const Color(0xFF9D88CA), // Purple
+                    const Color(0xFFACF1D7), // Mint
+                    const Color(0xFF5D9F88), // Green
+                    const Color(0xFFFFDBCC), // Light Orange
+                  ];
+                  final btnColor = colors[index % colors.length];
+
+                  return _buildPackCard(context, bundle, btnColor);
                 },
               ),
       ),
@@ -809,13 +818,16 @@ class MyRitualsScreen extends StatelessWidget {
 
   Widget _buildPackCard(
       BuildContext context, RitualBundle bundle, Color btnColor) {
-    // Kita ambil gambar random dari unsplash atau pakai warna solid jika tidak ada
-    // Untuk demo, kita hardcode gambar berdasarkan judul bundle agar mirip desain awal
-    String imgUrl =
-        'https://images.unsplash.com/photo-1544787219-7f47ccb76574?q=80&w=400&auto=format&fit=crop';
-    if (bundle.title.contains('Sleep')) {
-      imgUrl =
-          'https://images.unsplash.com/photo-1511295742362-92c96b1cf484?q=80&w=400&auto=format&fit=crop';
+    // 👇 LOGIKA BARU: Gunakan Image.asset berdasarkan judul bundle
+    String imgPath = 'assets/images/cozy_morning_glow.png'; // Default image
+    if (bundle.title.contains('Deep Sleep')) {
+      imgPath = 'assets/images/deep_sleep.png';
+    } else if (bundle.title.contains('Productive Start')) {
+      imgPath = 'assets/images/productive_start.png';
+    } else if (bundle.title.contains('Stress Relief')) {
+      imgPath = 'assets/images/stress_relief.png';
+    } else if (bundle.title.contains('Weekend Reset')) {
+      imgPath = 'assets/images/weekend_reset.png';
     }
 
     return Container(
@@ -833,8 +845,9 @@ class MyRitualsScreen extends StatelessWidget {
         Stack(children: [
           ClipRRect(
             borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-            child: Image.network(
-              imgUrl,
+            // 👇 UBAH KE Image.asset
+            child: Image.asset(
+              imgPath,
               height: 90,
               width: double.infinity,
               fit: BoxFit.cover,

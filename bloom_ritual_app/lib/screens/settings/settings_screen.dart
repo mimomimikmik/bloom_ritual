@@ -8,6 +8,7 @@ import '../../providers/bloom_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/bottom_nav_bar.dart';
 import '../../widgets/clay_card.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -111,19 +112,81 @@ class SettingsScreen extends StatelessWidget {
                               backgroundColor: Colors.white,
                               shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(20)),
-                              title: Text('Help & FAQ',
-                                  style: GoogleFonts.quicksand(
-                                      fontWeight: FontWeight.w700)),
+                              title: Row(
+                                children: [
+                                  const Text('💌',
+                                      style: TextStyle(fontSize: 24)),
+                                  const SizedBox(width: 8),
+                                  Text('Help & FAQ',
+                                      style: GoogleFonts.quicksand(
+                                          fontWeight: FontWeight.w700)),
+                                ],
+                              ),
                               content: Text(
-                                'Hubungi kami di support@bloomritual.app untuk bantuan lebih lanjut.',
-                                style: GoogleFonts.nunitoSans(),
+                                'Butuh bantuan atau punya pertanyaan seputar aplikasi? Silakan hubungi kami melalui Email atau WhatsApp.',
+                                style: GoogleFonts.nunitoSans(fontSize: 13),
                               ),
                               actions: [
+                                // Tombol Email
+                                TextButton.icon(
+                                  onPressed: () async {
+                                    final Uri emailLaunchUri = Uri(
+                                      scheme: 'mailto',
+                                      path: 'momoninoperta@gmail.com',
+                                      query: 'subject=Bantuan Bloom Ritual',
+                                    );
+                                    if (!await launchUrl(emailLaunchUri)) {
+                                      // Jika gagal buka email, tampilkan snackbar
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(context)
+                                            .showSnackBar(
+                                          const SnackBar(
+                                              content: Text(
+                                                  'Tidak dapat membuka aplikasi Email')),
+                                        );
+                                      }
+                                    }
+                                  },
+                                  icon: const Icon(Icons.email_outlined,
+                                      size: 18),
+                                  label: Text('Email',
+                                      style: GoogleFonts.quicksand(
+                                          fontWeight: FontWeight.w700)),
+                                ),
+
+                                // Tombol WhatsApp
+                                TextButton.icon(
+                                  onPressed: () async {
+                                    // Ganti 6281234567890 dengan nomor WhatsApp CS kamu (awali dengan 62)
+                                    final Uri waLaunchUri = Uri.parse(
+                                        'https://wa.me/6281215783267?text=Halo%20Bloom%20Ritual,%20saya%20butuh%20bantuan.');
+                                    if (!await launchUrl(waLaunchUri,
+                                        mode: LaunchMode.externalApplication)) {
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(context)
+                                            .showSnackBar(
+                                          const SnackBar(
+                                              content: Text(
+                                                  'Tidak dapat membuka WhatsApp')),
+                                        );
+                                      }
+                                    }
+                                  },
+                                  icon: const Icon(Icons.chat_bubble_outline,
+                                      size: 18, color: Colors.green),
+                                  label: Text('WhatsApp',
+                                      style: GoogleFonts.quicksand(
+                                          fontWeight: FontWeight.w700,
+                                          color: Colors.green)),
+                                ),
+
+                                // Tombol Close
                                 TextButton(
                                   onPressed: () => Navigator.of(ctx).pop(),
                                   child: Text('Close',
                                       style: GoogleFonts.quicksand(
-                                          fontWeight: FontWeight.w700)),
+                                          fontWeight: FontWeight.w700,
+                                          color: Colors.grey)),
                                 ),
                               ],
                             ),
