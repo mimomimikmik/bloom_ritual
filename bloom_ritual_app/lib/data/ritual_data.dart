@@ -256,6 +256,7 @@ class RitualData {
 
   static List<Ritual> getExploreRituals() {
     return [
+      // --- WELLNESS & HEALTH ---
       Ritual(
           id: 'ex1',
           name: 'Drink Green Tea',
@@ -267,6 +268,29 @@ class RitualData {
           timeBlock: 'Morning'),
       Ritual(
           id: 'ex2',
+          name: 'Take Vitamins',
+          emoji: '💊',
+          color: const Color(0xFFFFB695),
+          duration: 1,
+          category: 'Wellness',
+          description: 'Keep your body nourished.',
+          timeBlock: 'Morning'),
+      Ritual(
+          id: 'ex3',
+          name: 'Drink 2L Water',
+          emoji: '💧',
+          color: const Color(0xFF6CB4EE),
+          duration: 5,
+          category: 'Wellness',
+          description: 'Stay hydrated all day.',
+          timeBlock: 'Morning',
+          targetCount: 8,
+          counterUnit: 'glass',
+          isHydrationRitual: true),
+
+      // --- FITNESS & MOVEMENT ---
+      Ritual(
+          id: 'ex4',
           name: 'Quick Stretch',
           emoji: '🤸‍♀️',
           color: const Color(0xFFFF9E71),
@@ -275,7 +299,27 @@ class RitualData {
           description: 'Relieve stiff joints.',
           timeBlock: 'Morning'),
       Ritual(
-          id: 'ex3',
+          id: 'ex5',
+          name: 'Morning Walk',
+          emoji: '🚶‍♀️',
+          color: const Color(0xFFFFDBCC),
+          duration: 15,
+          category: 'Fitness',
+          description: 'Get some fresh air and sunlight.',
+          timeBlock: 'Morning'),
+      Ritual(
+          id: 'ex6',
+          name: 'Yoga Flow',
+          emoji: '🧘‍♀️',
+          color: const Color(0xFFACF1D7),
+          duration: 20,
+          category: 'Fitness',
+          description: 'Stretch and breathe deeply.',
+          timeBlock: 'Afternoon'),
+
+      // --- MINDFULNESS & MENTAL ---
+      Ritual(
+          id: 'ex7',
           name: 'Read 5 Pages',
           emoji: '📚',
           color: const Color(0xFF675492),
@@ -283,6 +327,86 @@ class RitualData {
           category: 'Mindfulness',
           description: 'Grow your mind daily.',
           timeBlock: 'Evening'),
+      Ritual(
+          id: 'ex8',
+          name: 'Deep Breathing',
+          emoji: '🌬️',
+          color: const Color(0xFF9D88CA),
+          duration: 3,
+          category: 'Mindfulness',
+          description: 'Calm your nervous system.',
+          timeBlock: 'Afternoon',
+          targetCount: 4,
+          counterUnit: 'breath'),
+      Ritual(
+          id: 'ex9',
+          name: 'Gratitude Journal',
+          emoji: '📖',
+          color: const Color(0xFFFFD1DC),
+          duration: 5,
+          category: 'Mindfulness',
+          description: 'Write down 3 things you are grateful for.',
+          timeBlock: 'Evening',
+          targetCount: 3,
+          counterUnit: 'line'),
+      Ritual(
+          id: 'ex10',
+          name: 'Meditation',
+          emoji: '🧠',
+          color: const Color(0xFFEADDFF),
+          duration: 10,
+          category: 'Mindfulness',
+          description: 'Clear your mind and find peace.',
+          timeBlock: 'Evening'),
+
+      // --- SELF-CARE ---
+      Ritual(
+          id: 'ex11',
+          name: 'Skincare Routine',
+          emoji: '✨',
+          color: const Color(0xFFFF9E71),
+          duration: 10,
+          category: 'Self-Care',
+          description: 'Pamper your skin.',
+          timeBlock: 'Evening'),
+      Ritual(
+          id: 'ex12',
+          name: 'Listen to a Podcast',
+          emoji: '🎧',
+          color: const Color(0xFF9D88CA),
+          duration: 15,
+          category: 'Self-Care',
+          description: 'Learn something new while relaxing.',
+          timeBlock: 'Afternoon'),
+      Ritual(
+          id: 'ex13',
+          name: 'Digital Detox',
+          emoji: '📵',
+          color: const Color(0xFF5D9F88),
+          duration: 60,
+          category: 'Self-Care',
+          description: 'Stay away from social media for 1 hour.',
+          timeBlock: 'Evening'),
+
+      // --- HOME & LIFESTYLE ---
+      Ritual(
+          id: 'ex14',
+          name: 'Tidy Up Desk',
+          emoji: '🧹',
+          color: const Color(0xFFFFB695),
+          duration: 5,
+          category: 'Lifestyle',
+          description: 'A clean space makes a clear mind.',
+          timeBlock: 'Morning'),
+      Ritual(
+          id: 'ex15',
+          name: 'Prepare Healthy Snack',
+          emoji: '🍎',
+          color: const Color(0xFFACF1D7),
+          duration: 5,
+          category: 'Lifestyle',
+          description: 'Prep a snack for later.',
+          timeBlock: 'Morning'),
     ];
   }
 
@@ -313,6 +437,16 @@ class RitualData {
               category: 'Self-Care',
               targetCount: 1,
               timeBlock: 'Morning'),
+          Ritual(
+              id: 'b1_3',
+              name: 'Deep Breaths',
+              emoji: '🌬️',
+              color: const Color(0xFF675492),
+              duration: 2,
+              category: 'Mindfulness',
+              targetCount: 3,
+              counterUnit: 'breath',
+              timeBlock: 'Morning'),
         ],
       ),
       RitualBundle(
@@ -340,6 +474,109 @@ class RitualData {
               targetCount: 3,
               counterUnit: 'line',
               timeBlock: 'Evening'),
+          Ritual(
+              id: 'b2_3',
+              name: 'No Screens 1H Before Bed',
+              emoji: '📵',
+              color: const Color(0xFF5D9F88),
+              duration: 60,
+              category: 'Mindfulness',
+              targetCount: 1,
+              timeBlock: 'Evening'),
+        ],
+      ),
+
+      // 3. PAKET BARU: Productive Start
+      RitualBundle(
+        id: 'b3',
+        title: 'Productive Start',
+        description: 'Set your intention and focus for a great day.',
+        emoji: '🚀',
+        rituals: [
+          Ritual(
+              id: 'b3_1',
+              name: 'Review Today\'s Goals',
+              emoji: '📝',
+              color: const Color(0xFF9D88CA),
+              duration: 5,
+              category: 'Productivity',
+              targetCount: 1,
+              timeBlock: 'Morning'),
+          Ritual(
+              id: 'b3_2',
+              name: 'Eat a Healthy Breakfast',
+              emoji: '🥣',
+              color: const Color(0xFFFFB695),
+              duration: 15,
+              category: 'Wellness',
+              targetCount: 1,
+              timeBlock: 'Morning'),
+        ],
+      ),
+
+      // 4. PAKET BARU: Stress Relief
+      RitualBundle(
+        id: 'b4',
+        title: 'Stress Relief',
+        description: 'Quick exercises to calm your nervous system.',
+        emoji: '🍃',
+        rituals: [
+          Ritual(
+              id: 'b4_1',
+              name: '5-Minute Meditation',
+              emoji: '🧘‍♀️',
+              color: const Color(0xFFACF1D7),
+              duration: 5,
+              category: 'Mindfulness',
+              targetCount: 1,
+              timeBlock: 'Afternoon'),
+          Ritual(
+              id: 'b4_2',
+              name: 'Step Outside for Fresh Air',
+              emoji: '🌳',
+              color: const Color(0xFF5D9F88),
+              duration: 10,
+              category: 'Wellness',
+              targetCount: 1,
+              timeBlock: 'Afternoon'),
+          Ritual(
+              id: 'b4_3',
+              name: 'Listen to Calming Music',
+              emoji: '🎧',
+              color: const Color(0xFFEADDFF),
+              duration: 10,
+              category: 'Self-Care',
+              targetCount: 1,
+              timeBlock: 'Afternoon'),
+        ],
+      ),
+
+      // 5. PAKET BARU: Weekend Reset
+      RitualBundle(
+        id: 'b5',
+        title: 'Weekend Reset',
+        description: 'Recharge your energy for the week ahead.',
+        emoji: '🌻',
+        rituals: [
+          Ritual(
+              id: 'b5_1',
+              name: 'Tidy Up Your Space',
+              emoji: '🧹',
+              color: const Color(0xFFFFDBCC),
+              duration: 15,
+              category: 'Lifestyle',
+              targetCount: 1,
+              timeBlock: 'Morning'),
+          Ritual(
+              id: 'b5_2',
+              name: 'Read a Fiction Book',
+              emoji: '📚',
+              color: const Color(0xFFFF9E71),
+              duration: 30,
+              category: 'Mindfulness',
+              targetCount: 10,
+              counterUnit: 'page',
+              timeBlock: 'Afternoon'),
         ],
       ),
     ];

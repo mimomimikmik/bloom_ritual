@@ -25,7 +25,10 @@ class ExploreRitualsScreen extends StatelessWidget {
         itemCount: explore.length,
         itemBuilder: (context, index) {
           final ritual = explore[index];
-          final isAdopted = provider.rituals.any((r) => r.name == ritual.name);
+
+          // Cek apakah ritual ini sudah diadopsi (dicari berdasarkan nama)
+          final bool isAdopted = provider.rituals
+              .any((r) => r.name.toLowerCase() == ritual.name.toLowerCase());
 
           return Card(
             margin: const EdgeInsets.only(bottom: 12),
@@ -40,23 +43,43 @@ class ExploreRitualsScreen extends StatelessWidget {
               ),
               title: Text(ritual.name,
                   style: GoogleFonts.quicksand(fontWeight: FontWeight.bold)),
-              subtitle: Text(ritual.description,
+              subtitle: Text(
+                  '${ritual.description}\n⏱️ ${ritual.duration} mins',
                   style: GoogleFonts.nunitoSans(fontSize: 12)),
+              isThreeLine: true,
               trailing: isAdopted
-                  ? const Text('✅ Added',
-                      style: TextStyle(color: Colors.green, fontSize: 12))
+                  // 👇 Jika sudah diadopsi, tampilkan tombol Remove (merah)
+                  ? OutlinedButton(
+                      onPressed: () {
+                        provider.removeExploreRitual(ritual);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                              content: Text(
+                                  '🗑️ ${ritual.name} removed from your sanctuary')),
+                        );
+                      },
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.red,
+                        side: const BorderSide(color: Colors.red),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                      ),
+                      child:
+                          const Text('Remove', style: TextStyle(fontSize: 11)),
+                    )
+                  // 👇 Jika belum diadopsi, tampilkan tombol Add (ungu)
                   : ElevatedButton(
                       onPressed: () {
                         provider.adoptExploreRitual(ritual);
                         ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                              content: Text(
-                                  '${ritual.emoji} ${ritual.name} adopted!')),
+                          SnackBar(content: Text('🌸 ${ritual.name} adopted!')),
                         );
                       },
                       style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary),
-                      child: const Text('Adopt'),
+                        backgroundColor: AppColors.primary,
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                      ),
+                      child:
+                          const Text('+ Add', style: TextStyle(fontSize: 11)),
                     ),
             ),
           );

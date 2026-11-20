@@ -771,6 +771,21 @@ class BloomProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  void removeExploreRitual(Ritual ritual) {
+    // Cari ritual di daftar user yang namanya sama dengan ritual explore
+    final index = _rituals
+        .indexWhere((r) => r.name.toLowerCase() == ritual.name.toLowerCase());
+    if (index != -1) {
+      final existingId = _rituals[index].id;
+      // Hapus dari daftar ritual dan daftar selected
+      _rituals.removeAt(index);
+      _selectedRitualIds.remove(existingId);
+
+      _saveToPrefs();
+      notifyListeners();
+    }
+  }
+
   List<Ritual> get archivedRituals =>
       _rituals.where((r) => r.isArchived).toList();
 
