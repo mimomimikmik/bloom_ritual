@@ -708,6 +708,43 @@ class MyRitualsScreen extends StatelessWidget {
                     style: GoogleFonts.quicksand(
                         fontSize: 12, fontWeight: FontWeight.w700)),
               ),
+              // 👇 Tombol Delete Baru
+              IconButton(
+                icon: const Icon(Icons.delete_outline,
+                    color: Colors.red, size: 20),
+                onPressed: () {
+                  // Munculkan konfirmasi dulu sebelum hapus permanen
+                  showDialog(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      title: const Text('Delete Permanen?'),
+                      content: Text(
+                          'Ritual "${ritual.name}" akan dihapus selamanya dan tidak bisa dikembalikan.'),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(ctx),
+                          child: const Text('Batal'),
+                        ),
+                        ElevatedButton(
+                          onPressed: () {
+                            provider.deleteRitual(ritual.id);
+                            Navigator.pop(ctx);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                  content: Text(
+                                      '🗑️ Ritual berhasil dihapus permanen')),
+                            );
+                          },
+                          style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.red),
+                          child: const Text('Hapus',
+                              style: TextStyle(color: Colors.white)),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
             ]),
           ),
         );

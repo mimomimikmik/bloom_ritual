@@ -751,6 +751,26 @@ class BloomProvider extends ChangeNotifier {
     }
   }
 
+  void deleteRitual(String ritualId) {
+    // Hapus dari daftar ritual
+    _rituals.removeWhere((r) => r.id == ritualId);
+
+    // Hapus dari daftar ritual yang dipilih (Active)
+    _selectedRitualIds.remove(ritualId);
+
+    // Hapus catatan, jadwal, dan state terkait ritual tersebut
+    _ritualNotes.remove(ritualId);
+    _ritualCadence.remove(ritualId);
+    _ritualCharm.remove(ritualId);
+    _ritualTargetCount.remove(ritualId);
+    _ritualReminderTime.remove(ritualId);
+    _ritualCompletedCount.remove(ritualId);
+
+    // Simpan perubahan ke SharedPreferences
+    _saveToPrefs();
+    notifyListeners();
+  }
+
   List<Ritual> get archivedRituals =>
       _rituals.where((r) => r.isArchived).toList();
 
