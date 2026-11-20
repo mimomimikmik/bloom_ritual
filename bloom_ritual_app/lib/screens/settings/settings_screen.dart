@@ -333,7 +333,7 @@ class SettingsScreen extends StatelessWidget {
                               onTap: () => _showInfoDialog(
                                 context,
                                 'About Bloom Ritual',
-                                'Bloom Ritual v1.0.0\n\nAplikasi ritual harian untuk me-time yang lembut dan mindful. Dibuat dengan 💖 oleh Tania & Blossom.',
+                                'Bloom Ritual v1.0.0\n\nAplikasi ritual harian untuk me-time yang lembut dan mindful. Dibuat dengan 💖 oleh Momo & Blossom.',
                               ),
                             ),
                           ],
