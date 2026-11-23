@@ -12,6 +12,7 @@ import '../shared/note_dialog.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter/services.dart';
 import 'package:audioplayers/audioplayers.dart';
+import 'package:share_plus/share_plus.dart';
 import 'dart:io';
 
 class HomeDashboardScreen extends StatefulWidget {
@@ -32,6 +33,10 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
       GlobalKey<ConfettiOverlayState>();
 
   final GlobalKey<ConfettiOverlayState> _moodConfettiKey =
+      GlobalKey<ConfettiOverlayState>();
+
+  // 👇 TAMBAHKAN INI: Key untuk confetti ritual
+  final GlobalKey<ConfettiOverlayState> _ritualConfettiKey =
       GlobalKey<ConfettiOverlayState>();
 
   // 🔊 Audio player untuk chime saat Celebrate
@@ -907,86 +912,94 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                                         onPressed: () =>
                                             NoteDialog.show(context, ritual),
                                       ),
-                                      GestureDetector(
-                                        onTap: () {
-                                          // 1. Simpan status SEBELUM diubah
-                                          final wasCompleted =
-                                              ritual.isCompleted;
+                                      // 👇 AREA TOMBOL CHECK DENGAN EFEK TEKAN
+                                      Builder(builder: (checkBtnContext) {
+                                        return GestureDetector(
+                                          onTapDown: (_) => setState(() =>
+                                              _recentlyCompletedId =
+                                                  ritual.id), // Efek tekan
+                                          onTapUp: (_) => setState(() =>
+                                              _recentlyCompletedId =
+                                                  null), // Lepas
+                                          onTapCancel: () => setState(() =>
+                                              _recentlyCompletedId =
+                                                  null), // Batal tekan
+                                          onTap: () {
+                                            final wasCompleted =
+                                                ritual.isCompleted;
 
-                                          // 2. Ubah status ritual
-                                          provider
-                                              .toggleRitualComplete(ritual.id);
+                                            provider.toggleRitualComplete(
+                                                ritual.id);
 
-                                          // 3. Jika sebelumnya BELUM selesai (artinya baru dicentang), picu burst
-                                          if (!wasCompleted) {
-                                            if (provider.chimesActive) {
-                                              SystemSound.play(
-                                                  SystemSoundType.click);
+                                            if (!wasCompleted) {
+                                              if (provider.chimesActive) {
+                                                SystemSound.play(
+                                                    SystemSoundType.click);
+                                              }
+                                              if (provider.hapticsEnabled) {
+                                                HapticFeedback.lightImpact();
+                                              }
+
+                                              // 👇 LOGIKA CONFETTI BARU
+                                              final RenderBox box =
+                                                  checkBtnContext
+                                                          .findRenderObject()
+                                                      as RenderBox;
+                                              final Offset localPosition = box
+                                                  .localToGlobal(Offset.zero);
+                                              final Size boxSize = box.size;
+                                              final screenSize =
+                                                  MediaQuery.of(context).size;
+                                              final Offset origin = Offset(
+                                                (localPosition.dx +
+                                                        boxSize.width / 2) /
+                                                    screenSize.width,
+                                                (localPosition.dy +
+                                                        boxSize.height / 2) /
+                                                    screenSize.height,
+                                              );
+
+                                              _ritualConfettiKey.currentState
+                                                  ?.trigger(origin: origin);
                                             }
-                                            if (provider.hapticsEnabled) {
-                                              HapticFeedback.lightImpact();
-                                            }
-
-                                            setState(() =>
-                                                _recentlyCompletedId =
-                                                    ritual.id);
-                                            Future.delayed(
-                                                const Duration(
-                                                    milliseconds: 600), () {
-                                              if (mounted)
-                                                setState(() =>
-                                                    _recentlyCompletedId =
-                                                        null);
-                                            });
-                                          }
-                                        },
-                                        child: AnimatedContainer(
-                                          duration:
-                                              const Duration(milliseconds: 200),
-                                          width: 30,
-                                          height: 30,
-                                          decoration: BoxDecoration(
-                                            color: ritual.isCompleted
-                                                ? const Color(0xFF246A55)
-                                                : Colors.transparent,
-                                            shape: BoxShape.circle,
-                                            border: Border.all(
-                                              color: ritual.isCompleted
-                                                  ? const Color(0xFF246A55)
-                                                  : AppColors.outlineVariant,
-                                              width: 2,
+                                          },
+                                          child: AnimatedScale(
+                                            scale: _recentlyCompletedId ==
+                                                    ritual.id
+                                                ? 0.85
+                                                : 1.0, // Animasi mengecil saat ditekan
+                                            duration: const Duration(
+                                                milliseconds: 150),
+                                            child: AnimatedContainer(
+                                              duration: const Duration(
+                                                  milliseconds: 200),
+                                              width: 30,
+                                              height: 30,
+                                              decoration: BoxDecoration(
+                                                color: ritual.isCompleted
+                                                    ? const Color(0xFF246A55)
+                                                    : Colors.transparent,
+                                                shape: BoxShape.circle,
+                                                border: Border.all(
+                                                  color: ritual.isCompleted
+                                                      ? const Color(0xFF246A55)
+                                                      : AppColors
+                                                          .outlineVariant,
+                                                  width: 2,
+                                                ),
+                                              ),
+                                              child: ritual.isCompleted
+                                                  ? const Icon(Icons.check,
+                                                      color: Colors.white,
+                                                      size: 16)
+                                                  : null,
                                             ),
                                           ),
-                                          child: ritual.isCompleted
-                                              ? const Icon(Icons.check,
-                                                  color: Colors.white, size: 16)
-                                              : null,
-                                        ),
-                                      ),
+                                        );
+                                      }),
                                     ],
                                   ),
-                                  // 👇 ANIMASI BURST (DIPERBAIKI POSISINYA)
-                                  if (_recentlyCompletedId == ritual.id)
-                                    Positioned.fill(
-                                      child: IgnorePointer(
-                                        child: Center(
-                                          child: const Text(
-                                            '✨🌟✨',
-                                            style: TextStyle(fontSize: 32),
-                                          )
-                                              .animate()
-                                              .scale(
-                                                begin: const Offset(0.2, 0.2),
-                                                end: const Offset(2.0, 2.0),
-                                                duration: 400.ms,
-                                                curve: Curves.easeOutBack,
-                                              )
-                                              .fadeOut(
-                                                  delay: 300.ms,
-                                                  duration: 300.ms),
-                                        ),
-                                      ),
-                                    ),
+                                  // Animasi burst lama dihapus karena sudah diganti confetti
                                 ],
                               ),
                             ),
@@ -1064,6 +1077,8 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
             ),
           ),
           ConfettiOverlay(key: _confettiKey),
+          // 👇 TAMBAHKAN INI: ConfettiOverlay khusus untuk ritual
+          ConfettiOverlay(key: _ritualConfettiKey),
         ],
       ),
     );
@@ -1190,8 +1205,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
   }
 }
 
-// 👇 FUNGSI UNTUK POP UP "YOU ARE GLOWING"
+// 👇 FUNGSI UNTUK POP UP "YOU ARE GLOWING" (DIPERBARUI)
 void _showGlowingDialog(BuildContext context, BloomProvider provider) {
+  // PENTING: Gunakan context dari dialog untuk navigasi
   showDialog(
     context: context,
     barrierDismissible: true,
@@ -1354,7 +1370,9 @@ void _showGlowingDialog(BuildContext context, BloomProvider provider) {
             ),
             const SizedBox(height: 24),
 
-            // Tombol Collect Petals
+            // ============================================================
+            // 👇 TOMBOL 1: COLLECT PETALS & CELEBRATE (DIPERBARUI)
+            // ============================================================
             Container(
               width: double.infinity,
               height: 50,
@@ -1372,7 +1390,36 @@ void _showGlowingDialog(BuildContext context, BloomProvider provider) {
                 ],
               ),
               child: ElevatedButton(
-                onPressed: () => Navigator.of(ctx).pop(),
+                onPressed: () async {
+                  // 1. Tutup dialog dulu
+                  Navigator.of(ctx).pop();
+
+                  // 2. Berikan efek suara chime lagi (opsional)
+                  try {
+                    // Anda bisa mengakses player audio dari state utama jika perlu,
+                    // atau cukup trigger chime dari provider jika ada.
+                    // Di sini kita asumsikan provider punya method triggerChimes
+                    provider.triggerChimes();
+                  } catch (e) {
+                    debugPrint("Gagal memutar suara: $e");
+                  }
+
+                  // 3. Tampilkan Snackbar sebagai konfirmasi
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        "Petals collected! 🌸 Your garden is blooming beautifully.",
+                        style:
+                            GoogleFonts.quicksand(fontWeight: FontWeight.w600),
+                      ),
+                      backgroundColor: AppColors.primary,
+                      behavior: SnackBarBehavior.floating,
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10)),
+                      duration: const Duration(seconds: 3),
+                    ),
+                  );
+                },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.transparent,
                   shadowColor: Colors.transparent,
@@ -1397,12 +1444,20 @@ void _showGlowingDialog(BuildContext context, BloomProvider provider) {
             ),
             const SizedBox(height: 12),
 
-            // Tombol Bawah (Reflection & Share)
+            // ============================================================
+            // 👇 TOMBOL 2 & 3: REFLECTION & SHARE (DIPERBARUI)
+            // ============================================================
             Row(
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: () => Navigator.of(ctx).pop(),
+                    onPressed: () {
+                      // Tutup dialog
+                      Navigator.of(ctx).pop();
+                      // Navigasi ke halaman History
+                      // Pastikan route '/history' sudah terdaftar di GoRouter
+                      context.go('/history');
+                    },
                     icon: const Icon(Icons.receipt_long, size: 14),
                     label: Text('View Today\'s\nReflection',
                         style: GoogleFonts.nunitoSans(
@@ -1420,7 +1475,23 @@ void _showGlowingDialog(BuildContext context, BloomProvider provider) {
                 const SizedBox(width: 8),
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: () => Navigator.of(ctx).pop(),
+                    onPressed: () async {
+                      // Tutup dialog
+                      Navigator.of(ctx).pop();
+
+                      // Logika Share
+                      // Catatan: Untuk share gambar kartu yang kompleks,
+                      // Anda perlu widget capture (seperti package screenshot).
+                      // Di sini kita share teks sederhana sebagai placeholder.
+                      final textToShare =
+                          "I just completed all my rituals on Bloom Ritual! 🌸✨\n"
+                          "Feeling mindful, hydrated, and glowing today. "
+                          "Join me in this self-care journey! 💖\n"
+                          "#BloomRitual #SelfCare #Mindfulness";
+
+                      await Share.share(textToShare,
+                          subject: 'My Bloom Ritual Achievement!');
+                    },
                     icon: const Icon(Icons.ios_share, size: 14),
                     label: Text('Share Bloom\nCard',
                         style: GoogleFonts.nunitoSans(

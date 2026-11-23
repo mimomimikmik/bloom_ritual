@@ -31,6 +31,18 @@ class _NoteDialogState extends State<NoteDialog> {
   final ImagePicker _picker = ImagePicker();
   File? _attachedImage;
 
+  // 👇 TAMBAHKAN INI: State untuk melacak feeling yang dipilih
+  String? _selectedFeeling;
+
+  final List<String> _feelings = [
+    '✨ Refreshed',
+    '🌿 Calm & Light',
+    '💧 Met 8/8 cups',
+    '🌸 Midday boost',
+    '☀️ Energized',
+    '🧘‍♀️ Peaceful',
+  ];
+
   @override
   void dispose() {
     _noteController.dispose();
@@ -47,21 +59,45 @@ class _NoteDialogState extends State<NoteDialog> {
     }
   }
 
+  // void _saveNote() {
+  //   final note = _noteController.text.trim();
+  //   final feeling = _feelingController.text.trim();
+
+  //   if (note.isEmpty && feeling.isEmpty && _attachedImage == null) {
+  //     Navigator.of(context).pop();
+  //     return;
+  //   }
+
+  //   // Di sini kamu bisa menyimpan data ke provider (note, feeling, dan path gambar)
+  //   // Contoh: context.read<BloomProvider>().addRitualNote(widget.ritual.id, note);
+
+  //   // Untuk sementara kita simpan teks saja ke provider yang sudah ada
+  //   context.read<BloomProvider>().addNote(
+  //       widget.ritual.id, note.isNotEmpty ? note : '📸 Photo attached');
+
+  //   Navigator.of(context).pop();
+  // }
+
   void _saveNote() {
     final note = _noteController.text.trim();
-    final feeling = _feelingController.text.trim();
 
-    if (note.isEmpty && feeling.isEmpty && _attachedImage == null) {
+    // Gabungkan feeling dan note
+    String finalNote = "";
+    if (_selectedFeeling != null) {
+      finalNote += "$_selectedFeeling\n";
+    }
+    if (note.isNotEmpty) {
+      finalNote += note;
+    }
+
+    if (finalNote.isEmpty && _attachedImage == null) {
       Navigator.of(context).pop();
       return;
     }
 
-    // Di sini kamu bisa menyimpan data ke provider (note, feeling, dan path gambar)
-    // Contoh: context.read<BloomProvider>().addRitualNote(widget.ritual.id, note);
-
-    // Untuk sementara kita simpan teks saja ke provider yang sudah ada
-    context.read<BloomProvider>().addNote(
-        widget.ritual.id, note.isNotEmpty ? note : '📸 Photo attached');
+    // Simpan ke provider (menggunakan logika yang sudah ada)
+    context.read<BloomProvider>().addNote(widget.ritual.id,
+        finalNote.isNotEmpty ? finalNote : '📸 Photo attached');
 
     Navigator.of(context).pop();
   }
@@ -203,12 +239,24 @@ class _NoteDialogState extends State<NoteDialog> {
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
-                children: [
-                  _buildFeelingChip('✨ Refreshed', true),
-                  _buildFeelingChip('🌿 Calm & Light', false),
-                  _buildFeelingChip('💧 Met 8/8 cups', false),
-                  _buildFeelingChip('🌸 Midday boost', false),
-                ],
+                children: _feelings.map((feeling) {
+                  // 👇 Cek apakah chip ini sedang dipilih
+                  final isSelected = _selectedFeeling == feeling;
+
+                  return GestureDetector(
+                    onTap: () {
+                      setState(() {
+                        // Jika diklik lagi, batalkan pilihan. Jika baru, pilih.
+                        if (_selectedFeeling == feeling) {
+                          _selectedFeeling = null;
+                        } else {
+                          _selectedFeeling = feeling;
+                        }
+                      });
+                    },
+                    child: _buildFeelingChip(feeling, isSelected),
+                  );
+                }).toList(),
               ),
               const SizedBox(height: 20),
 
@@ -443,13 +491,43 @@ class _NoteDialogState extends State<NoteDialog> {
     );
   }
 
+  // Widget _buildFeelingChip(String label, bool isSelected) {
+  //   return Container(
+  //     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+  //     decoration: BoxDecoration(
+  //       color: isSelected ? const Color(0xFF246A55) : Colors.white,
+  //       borderRadius: BorderRadius.circular(20),
+  //       border: isSelected ? null : Border.all(color: const Color(0xFFE5DFEE)),
+  //     ),
+  //     child: Text(
+  //       label,
+  //       style: GoogleFonts.nunitoSans(
+  //         fontSize: 12,
+  //         fontWeight: FontWeight.w700,
+  //         color: isSelected ? Colors.white : AppColors.onSurfaceVariant,
+  //       ),
+  //     ),
+  //   );
+  // }
+
   Widget _buildFeelingChip(String label, bool isSelected) {
-    return Container(
+    return AnimatedContainer(
+      // Gunakan AnimatedContainer untuk transisi warna
+      duration: const Duration(milliseconds: 200),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
         color: isSelected ? const Color(0xFF246A55) : Colors.white,
         borderRadius: BorderRadius.circular(20),
         border: isSelected ? null : Border.all(color: const Color(0xFFE5DFEE)),
+        boxShadow: isSelected
+            ? [
+                BoxShadow(
+                  color: const Color(0xFF246A55).withOpacity(0.2),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
+                )
+              ]
+            : [],
       ),
       child: Text(
         label,
