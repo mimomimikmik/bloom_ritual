@@ -320,7 +320,6 @@ class SettingsScreen extends StatelessWidget {
                               title: 'Guide: Cara Pakai App',
                               subtitle:
                                   'Panduan lengkap dari awal hingga akhir',
-                              subtitle: 'Panduan lengkap dari awal hingga akhir',
                               onTap: () => _showGuideBottomSheet(context),
                             ),
                             const Divider(height: 20),
@@ -586,8 +585,6 @@ class SettingsScreen extends StatelessWidget {
                               '📢', 'Banner "All Bloomed!" di atas layar'),
                           _emojiBullet('✨',
                               'Pop-up "You are Glowing" dengan +50 Bloom Petals'),
-                          _emojiBullet('📢', 'Banner "All Bloomed!" di atas layar'),
-                          _emojiBullet('✨', 'Pop-up "You are Glowing" dengan +50 Bloom Petals'),
                           _emojiBullet('🔥', 'Streak +1 untuk hari sempurna'),
                         ],
                       ),
@@ -632,12 +629,6 @@ class SettingsScreen extends StatelessWidget {
                               'Current Streak — berapa hari berturut-turut'),
                           _emojiBullet('💖',
                               'Faithful Ritual — ritual paling konsisten'),
-                          _emojiBullet('📈', 'Grafik 7 hari terakhir — pola konsistensimu'),
-                          _emojiBullet('📊', 'Grafik 4 minggu — pertumbuhan jangka panjang'),
-                          _emojiBullet('🌸', 'Petals Bloomed — persentase per ritual'),
-                          _emojiBullet('🔥', 'Current Streak — berapa hari berturut-turut'),
-                          _emojiBullet('💖', 'Faithful Ritual — ritual paling konsisten'),
->>>>>>> b7791a24b14e674c1922f5f39647bf83bd5b8dd6
                         ],
                       ),
                       tips: [
@@ -692,8 +683,6 @@ class SettingsScreen extends StatelessWidget {
                       emoji: '⚙️',
                       title: 'Settings & Personalisasi',
                       description: 'Di halaman Settings, kamu bisa mengatur:',
-                      description:
-                          'Di halaman Settings, kamu bisa mengatur:',
                       customContent: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -705,13 +694,6 @@ class SettingsScreen extends StatelessWidget {
                               'Privacy & Offline Storage — info keamanan data'),
                           _emojiBullet(
                               '🌸', 'About Bloom Ritual — versi & credit'),
-                          _emojiBullet('📳',
-                              'Gentle Haptics — on/off getaran halus'),
-                          _emojiBullet('🛡️',
-                              'Privacy & Offline Storage — info keamanan data'),
-                          _emojiBullet('🌸',
-                              'About Bloom Ritual — versi & credit'),
->>>>>>> b7791a24b14e674c1922f5f39647bf83bd5b8dd6
                         ],
                       ),
                       tips: [
@@ -1021,12 +1003,7 @@ class _CompanionCardState extends State<_CompanionCard> {
   @override
   void initState() {
     super.initState();
-<<<<<<< HEAD
     _nameController = TextEditingController(text: widget.provider.displayName);
-=======
-    _nameController =
-        TextEditingController(text: widget.provider.displayName);
->>>>>>> b7791a24b14e674c1922f5f39647bf83bd5b8dd6
   }
 
   @override
@@ -1080,8 +1057,8 @@ class _CompanionCardState extends State<_CompanionCard> {
     widget.provider.setDisplayName(name);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Nama berhasil disimpan ✨',
-            style: GoogleFonts.nunitoSans()),
+        content:
+            Text('Nama berhasil disimpan ✨', style: GoogleFonts.nunitoSans()),
         backgroundColor: AppColors.primary,
         behavior: SnackBarBehavior.floating,
       ),
@@ -1141,8 +1118,7 @@ class _CompanionCardState extends State<_CompanionCard> {
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
-                          color:
-                              const Color(0xFF9D88CA).withOpacity(0.25),
+                          color: const Color(0xFF9D88CA).withOpacity(0.25),
                           blurRadius: 10,
                           offset: const Offset(0, 4),
                         ),
@@ -1161,12 +1137,10 @@ class _CompanionCardState extends State<_CompanionCard> {
                         decoration: BoxDecoration(
                           color: AppColors.secondary,
                           shape: BoxShape.circle,
-                          border:
-                              Border.all(color: Colors.white, width: 2),
+                          border: Border.all(color: Colors.white, width: 2),
                           boxShadow: [
                             BoxShadow(
-                              color: AppColors.secondary
-                                  .withOpacity(0.3),
+                              color: AppColors.secondary.withOpacity(0.3),
                               blurRadius: 6,
                               offset: const Offset(0, 2),
                             ),
@@ -1287,8 +1261,7 @@ class _CompanionCardState extends State<_CompanionCard> {
                         fontSize: 14,
                         color: AppColors.onSurfaceVariant,
                       ),
-                      contentPadding:
-                          const EdgeInsets.symmetric(vertical: 12),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 12),
                     ),
                   ),
                 ),
@@ -1296,8 +1269,8 @@ class _CompanionCardState extends State<_CompanionCard> {
                 GestureDetector(
                   onTap: _saveName,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 8),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                     decoration: BoxDecoration(
                       color: AppColors.primary,
                       borderRadius: BorderRadius.circular(20),
